@@ -38,6 +38,8 @@ enum Costs {
     private static var subscription: AnyCancellable?
     private static var gate = CostReadingGate()
     private static var activityWindow: NSWindow?
+    private static var lastActivityFrame: NSRect?
+    private static let activityWindowDelegate = ActivityWindowDelegate()
 
     /// What a Claude login's card gains before the notch draws it: the daily
     /// token chart and summary the Codex server publishes for Codex, built
@@ -74,10 +76,33 @@ enum Costs {
             w.minSize = NSSize(width: 900, height: 560)
             w.contentViewController = NSHostingController(rootView: TimelinePane().frame(minWidth: 900, minHeight: 560))
             w.isReleasedWhenClosed = false
-            w.center()
+            w.delegate = activityWindowDelegate
+            if let saved = lastActivityFrame,
+               NSScreen.screens.contains(where: { $0.frame.intersects(saved) }) {
+                w.setFrame(saved, display: false)
+            } else {
+                w.center()
+            }
             activityWindow = w
         }
         NSApp.activate(ignoringOtherApps: true)
         activityWindow?.makeKeyAndOrderFront(nil)
+    }
+
+    fileprivate static func releaseActivityWindow(_ window: NSWindow) {
+        guard window === activityWindow else { return }
+        lastActivityFrame = window.frame
+        window.delegate = nil
+        window.contentViewController = nil
+        activityWindow = nil
+    }
+}
+
+private final class ActivityWindowDelegate: NSObject, NSWindowDelegate {
+    func windowWillClose(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow else { return }
+        MainActor.assumeIsolated {
+            Costs.releaseActivityWindow(window)
+        }
     }
 }

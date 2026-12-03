@@ -81,6 +81,11 @@ final class CostModel: ObservableObject {
         indexer.onChange = { [weak self] in
             Task { @MainActor in self?.reload() }
         }
+        if let store {
+            Task.detached(priority: .background) {
+                store.compactQuotaSamplesIfNeeded()
+            }
+        }
         indexer.start()
         reload()
     }
@@ -186,8 +191,9 @@ final class CostModel: ObservableObject {
             let done = fresh.presentable()
             let usage = store.tokenUsage()
             await MainActor.run {
-                self.rows = done
-                self.state = done.isEmpty ? .waiting : .ready
+                if self.rows != done { self.rows = done }
+                let nextState: State = done.isEmpty ? .waiting : .ready
+                if self.state != nextState { self.state = nextState }
                 if self.tokenUsage != usage { self.tokenUsage = usage }
             }
         }

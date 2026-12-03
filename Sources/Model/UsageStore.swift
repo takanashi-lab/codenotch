@@ -260,7 +260,7 @@ final class UsageStore: ObservableObject {
         _disconnected = Published(initialValue: disconnected)
         _order = Published(initialValue: order)
         lastGood = archive.load()
-        for provider in providers where provider.kind == .localRuntime {
+        for provider in providers where provider.kind == .localRuntime || !provider.keepsLastReading {
             lastGood.removeValue(forKey: provider.id)
         }
         // Pruned here as well as in `didSet`, because `didSet` cannot be relied
@@ -659,7 +659,11 @@ final class UsageStore: ObservableObject {
         let task = Task { [weak self] in
             guard let self else { return }
             if let fresh = await snapshot(from: provider, generation: generation, freshness: freshness) {
+                let rowChanged = Self.accountFollowsReading(provider)
+                    && RowState(snapshots.first { $0.id == provider.id }) != RowState(fresh)
                 publish(fresh)
+                // Settings re-reads its rows on this, and only on a change.
+                if rowChanged { providerAccountRevision &+= 1 }
             } else if acceptsResult(from: provider, generation: generation) {
                 snapshots.removeAll { $0.id == provider.id }
             }
@@ -670,6 +674,28 @@ final class UsageStore: ObservableObject {
         }
         fetchTasks[provider.id] = task
         return task
+    }
+
+    /// Whether the settings row of this provider is decided by what its reading
+    /// found rather than by a login: on AGY's status line the row is AGY's
+    /// account while the file is usable, and guidance about the file
+    /// otherwise. A file that appears, breaks or goes while Settings is open
+    /// is seen by the next ordinary read, and the row follows from there.
+    private static func accountFollowsReading(_ provider: UsageProvider) -> Bool {
+        (provider as? AntigravityProvider)?.readsStatusLine == true
+    }
+
+    /// What such a row depends on: a reading, or why there is none. The
+    /// figures and their age are left out, so a poll that only moves a number
+    /// does not re-read the rows.
+    private enum RowState: Equatable {
+        case absent, empty, reading, unusable(String)
+
+        init(_ snapshot: ProviderSnapshot?) {
+            guard let snapshot else { self = .absent; return }
+            if case .unsupported(let why) = snapshot.status { self = .unusable(why); return }
+            self = snapshot.windows.isEmpty ? .empty : .reading
+        }
     }
 
     private func cancelRefresh(providerID: String) {
@@ -816,6 +842,18 @@ final class UsageStore: ObservableObject {
 
     func reevaluate(providerID: String) {
         guard let provider = providers.first(where: { $0.id == providerID }) else { return }
+        // Antigravity's choice can move it onto or off AGY's status line, which
+        // is a different source: what is on screen is the other source's
+        // numbers, so they go now and the new source is read at once. On the
+        // status line itself, re-reading is how a chosen limit's "no reading"
+        // appears; `lastGood` is empty exactly when the snapshot on screen came
+        // from there (or from nothing).
+        if let ag = provider as? AntigravityProvider, ag.statusLineQuotaURL != nil,
+           ag.readsStatusLine || lastGood[providerID] == nil {
+            refusedAccess.remove(providerID)
+            providerContextChanged(providerID: providerID) {}
+            return
+        }
         if let idx = snapshots.firstIndex(where: { $0.id == providerID }) {
             var snapshot = snapshots[idx]
             if let ag = provider as? AntigravityProvider {
@@ -838,7 +876,9 @@ final class UsageStore: ObservableObject {
             // Model residency becomes untrue as soon as a server stops. It must
             // never use quota's last-good cache or survive an app relaunch.
             if provider.kind == .usage {
-                lastGood[provider.id] = (fresh, Date())
+                // A provider that keeps nothing also drops what an earlier
+                // source left, so that it is not what a failure re-shows.
+                lastGood[provider.id] = provider.keepsLastReading ? (fresh, Date()) : nil
                 archive.save(lastGood)
             }
             refusedAccess.remove(provider.id)

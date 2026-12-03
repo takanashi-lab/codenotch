@@ -139,10 +139,12 @@ final class CodexActivityMonitor: ObservableObject, AgentActivityMonitor {
     }
 
     func start() {
-        rescan()
+        stop()
+        rescanSync()
         let timer = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.rescan() }
+            MainActor.assumeIsolated { self?.rescanAsync() }
         }
+        timer.tolerance = min(0.3, interval * 0.25)
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
     }
@@ -150,16 +152,54 @@ final class CodexActivityMonitor: ObservableObject, AgentActivityMonitor {
     func stop() {
         timer?.invalidate()
         timer = nil
+        generation &+= 1
     }
 
+    private let scanQueue = DispatchQueue(label: "com.vinz.codenotch.sessions.codex", qos: .utility)
     private let storeCache = CodexStoreCache()
+    private var scanInFlight = false
+    private var generation: UInt64 = 0
 
     /// When each row entered the state it is in, by session id. See `settled`.
     private var entered: [String: (state: AgentSession.State, at: Date)] = [:]
 
-    private func rescan() {
-        let read = Self.read(stateStore: stateStore, desktopStore: desktopStore,
-                             staleAfter: staleAfter, profile: profile, cache: storeCache)
+    private func rescanSync() {
+        let stateStore = self.stateStore
+        let desktopStore = self.desktopStore
+        let staleAfter = self.staleAfter
+        let profile = self.profile
+        let cache = self.storeCache
+        let read = scanQueue.sync {
+            Self.read(stateStore: stateStore, desktopStore: desktopStore,
+                      staleAfter: staleAfter, profile: profile, cache: cache)
+        }
+        apply(read: read)
+    }
+
+    private func rescanAsync() {
+        guard !scanInFlight else { return }
+        scanInFlight = true
+        let expectedGeneration = generation
+        let stateStore = self.stateStore
+        let desktopStore = self.desktopStore
+        let staleAfter = self.staleAfter
+        let profile = self.profile
+        let cache = self.storeCache
+        scanQueue.async { [weak self] in
+            let read = Self.read(stateStore: stateStore, desktopStore: desktopStore,
+                                 staleAfter: staleAfter, profile: profile, cache: cache)
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    self.scanInFlight = false
+                    guard self.generation == expectedGeneration else { return }
+                    self.apply(read: read)
+                }
+            }
+        }
+    }
+
+    private func apply(read: [AgentSession]) {
         let found = Self.settled(read, entered: &entered)
         guard found != sessions else { return }
         // Only on a change, as the Claude monitor does, and for the same
@@ -271,12 +311,13 @@ final class CodexActivityMonitor: ObservableObject, AgentActivityMonitor {
         let rollouts = Set(threads.compactMap { $0.rollout?.path })
         for thread in threads {
             guard let rollout = thread.rollout,
-                  let modified = (try? FileManager.default
-                      .attributesOfItem(atPath: rollout.path))?[.modificationDate] as? Date
+                  let modified = Self.modificationDate(atPath: rollout.path)
             else { continue }
-            let activity = cache.rolloutState(of: rollout, keeping: rollouts)
             let isRecent = now.timeIntervalSince(modified) <= staleAfter
-            guard isRecent || (openRollouts.contains(rollout.path) && activity == .busy)
+            let isOpen = openRollouts.contains(rollout.path)
+            guard isRecent || isOpen else { continue }
+            let activity = cache.rolloutState(of: rollout, keeping: rollouts)
+            guard isRecent || (isOpen && activity == .busy)
             else { continue }
             let root = root(of: thread)
             // A helper whose conversation cannot be found is not drawn at all.
@@ -287,7 +328,7 @@ final class CodexActivityMonitor: ObservableObject, AgentActivityMonitor {
             roots[root.key] = root
             members[root.key, default: []].formUnion([thread.id, root.id].filter { !$0.isEmpty })
             if activity == .busy || thread.key != root.key { busyRoots.insert(root.key) }
-            if openRollouts.contains(rollout.path), activity == .busy {
+            if isOpen, activity == .busy {
                 openRoots.insert(root.key)
             }
             if newest[root.key].map({ $0 < modified }) ?? true { newest[root.key] = modified }
@@ -341,11 +382,18 @@ final class CodexActivityMonitor: ObservableObject, AgentActivityMonitor {
     ///
     /// A stale rollout is not parsed at all — the parse is the expensive part,
     /// and a file that has stopped moving has nothing current to say.
+    private static func modificationDate(atPath path: String) -> Date? {
+        var info = stat()
+        guard stat(path, &info) == 0 else { return nil }
+        return Date(timeIntervalSince1970:
+            TimeInterval(info.st_mtimespec.tv_sec)
+            + TimeInterval(info.st_mtimespec.tv_nsec) / 1_000_000_000)
+    }
+
     static func state(of root: CodexThread, staleAfter: TimeInterval, now: Date,
                       cache: CodexStoreCache, live: Set<String>) -> AgentSession.State {
         guard let rollout = root.rollout,
-              let modified = (try? FileManager.default
-                  .attributesOfItem(atPath: rollout.path))?[.modificationDate] as? Date,
+              let modified = Self.modificationDate(atPath: rollout.path),
               now.timeIntervalSince(modified) <= staleAfter
         else { return .busy }
         switch cache.rolloutState(of: rollout, keeping: live) {

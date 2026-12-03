@@ -39,5 +39,6 @@ final class PhoneLinkWindowController: NSWindowController, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) {
         pairing?.closeWindow()
+        window?.contentView = nil
     }
 }

@@ -52,30 +52,104 @@ actor AntigravityProvider: UsageProvider {
     /// would otherwise go uncovered.
     private let localQuotaOverride: (@Sendable () async -> [LimitWindow]?)?
 
+    /// Where AGY's status line leaves the Gemini quota — see
+    /// `AntigravityStatusLineQuota`. Nil reads no such file. The app passes the
+    /// real location for the default profile only; a test that does not say
+    /// otherwise must not pick up whatever the developer's own AGY last wrote.
+    nonisolated let statusLineQuotaURL: URL?
+
+    /// Official `agy usage --json` runner. When enabled for the default profile
+    /// and `agy` is installed (or an override is supplied by tests), this is the
+    /// sole quota source — no Keychain prompts, no internal Cloud Code PA API
+    /// requests, and no background `screen` daemon.
+    private let cliUsageOverride: (@Sendable () async throws -> Data)?
+    nonisolated let usesOfficialCLI: Bool
+    private var cachedCLIReading: AntigravityUsageCLI.Reading?
+    private var inFlightCLITask: Task<AntigravityUsageCLI.Reading, Error>?
+
     init(profile: AntigravityProfile = .default(),
          session: URLSession = .shared,
-         localQuota: (@Sendable () async -> [LimitWindow]?)? = nil) {
+         localQuota: (@Sendable () async -> [LimitWindow]?)? = nil,
+         statusLineQuotaURL: URL? = nil,
+         usesOfficialCLI: Bool = false,
+         cliUsage: (@Sendable () async throws -> Data)? = nil) {
         self.profile = profile
         self.id = profile.id
         self.displayName = profile.displayName
         self.session = session
         self.localQuotaOverride = localQuota
+        self.statusLineQuotaURL = profile.slug == nil ? statusLineQuotaURL : nil
+        self.cliUsageOverride = cliUsage
+        self.usesOfficialCLI = profile.slug == nil && (cliUsage != nil || (usesOfficialCLI && AntigravityUsageCLI.locate() != nil))
         self.localSession = URLSession(configuration: .ephemeral,
                                        delegate: LocalhostTrust(),
                                        delegateQueue: nil)
     }
 
+    /// Whether this reading comes from AGY's status line file and nothing else:
+    /// the default profile with the file's location given, and Gemini chosen.
+    ///
+    /// Decided by the route, not by whether the file is there. A missing or
+    /// broken file is AGY not having written one yet, and the answer is to say
+    /// so — falling back would bring the keychain prompt and Google's internal
+    /// endpoints back for exactly the person who set this up to avoid them.
+    nonisolated var readsStatusLine: Bool {
+        !usesOfficialCLI && statusLineQuotaURL != nil && Preferences.storedAntigravityHeadlineModel() == .gemini
+    }
+
+    /// Not remembered while the status line is the source. The file is read
+    /// again in a moment and carries its own time; a remembered copy would be
+    /// restamped with when Codenotch read it, outlive the windows' resets, and
+    /// stand in for a file that has since gone or broken.
+    nonisolated var keepsLastReading: Bool { !readsStatusLine }
+
     nonisolated var signInRoute: SignInRoute {
-        profile.signInRoute
+        if usesOfficialCLI {
+            return .guidance(L10n.t("Sign in with `agy` in Terminal to read Antigravity usage."))
+        }
+        guard readsStatusLine, let statusLineQuotaURL else { return profile.signInRoute }
+        // AGY's data is the only thing to fix, so that is the only thing
+        // offered: no app to open, no login to look for.
+        let isBroken = (try? AntigravityStatusLineQuota.read(at: statusLineQuotaURL)) == nil
+            && FileManager.default.fileExists(atPath: statusLineQuotaURL.path)
+        return .guidance(isBroken
+            ? L10n.t("The file AGY's status line saves cannot be read. Use AGY once and it is written again.")
+            : L10n.t("Gemini is read from the file AGY's status line saves, and there is none yet. Set up AGY's status line and use AGY once."))
     }
 
     /// Reached only from "Allow access…", so it may let the next read prompt.
+    /// Not while the official CLI or status line is the source: nothing here
+    /// reads the keychain then, so arming a prompt would only surface on a later switch.
     nonisolated func forgetCachedCredential() {
+        guard !usesOfficialCLI, !readsStatusLine else { return }
         AntigravityCredentials.forgetCached(for: profile)
         AntigravityCredentials.askAgain(for: profile)
     }
 
     nonisolated func account() -> ProviderAccount? {
+        if usesOfficialCLI {
+            return ProviderAccount(
+                label: "Antigravity CLI",
+                plan: L10n.t("Official CLI"),
+                source: "AGY",
+                manageURL: nil
+            )
+        }
+        // Decided before any login held in memory: while the status line is
+        // the source, a login read earlier says nothing about what is shown.
+        // Saved by AGY's own status line, so the account is AGY's and nothing
+        // here holds its login. No usable file is no account, and the row
+        // shows the route's guidance about AGY's data instead.
+        if readsStatusLine, let statusLineQuotaURL {
+            guard (try? AntigravityStatusLineQuota.read(at: statusLineQuotaURL)) != nil else { return nil }
+            return ProviderAccount(
+                label: "Antigravity CLI",
+                plan: L10n.t("Status line"),
+                source: "AGY",
+                manageURL: nil
+            )
+        }
+
         if AntigravityCredentials.isSignedIn(for: profile), let held = AntigravityCredentials.held(for: profile) {
             let email = held.email
             let plan = held.authMethod == "consumer" ? L10n.t("Personal") : held.authMethod
@@ -100,7 +174,53 @@ actor AntigravityProvider: UsageProvider {
         return nil
     }
 
+    /// What a fetch set out to read, fixed when it starts: whether the route is
+    /// AGY's status line, and which family was chosen.
+    private struct FetchRoute: Equatable {
+        let readsStatusLine: Bool
+        let model: AntigravityHeadlineModel
+    }
+
+    private nonisolated var currentRoute: FetchRoute {
+        let model = Preferences.storedAntigravityHeadlineModel()
+        return FetchRoute(readsStatusLine: statusLineQuotaURL != nil && model == .gemini, model: model)
+    }
+
+    /// Stops a fetch that has been overtaken: its task was cancelled, or the
+    /// choice it started under has changed in Settings since.
+    ///
+    /// Checked where a wait returns and before every credential read and
+    /// request. Without it a fetch that started under Claude and GPT, and was
+    /// still waiting on the language server when Gemini was chosen, went on to
+    /// read the keychain and ask Google for exactly the reader who had just
+    /// chosen AGY's status line to avoid both.
+    ///
+    /// Thrown, never returned as nil: nil means "this source had nothing", and
+    /// the caller would go on to the next one.
+    private nonisolated func ensureStill(_ route: FetchRoute) throws {
+        try Task.checkCancellation()
+        guard currentRoute == route else { throw CancellationError() }
+    }
+
     func fetchSnapshot() async throws -> ProviderSnapshot {
+        try await fetchSnapshot(freshness: .standard)
+    }
+
+    func fetchSnapshot(freshness: UsageFreshness) async throws -> ProviderSnapshot {
+        if usesOfficialCLI {
+            return try await officialCLISnapshot(freshness: freshness)
+        }
+
+        let route = currentRoute
+
+        // AGY's own report. On this route it is the whole answer: no language
+        // server, no keychain, no Google. A file that is missing or cannot be
+        // read is reported as no reading rather than replaced by a source that
+        // needs the token.
+        if route.readsStatusLine, let statusLineQuotaURL {
+            return try statusLineSnapshot(at: statusLineQuotaURL)
+        }
+
         // Antigravity's own language server first, before anything is asked of
         // the keychain. It already holds the credential and the client identity
         // Google insists on, and answers with the same figure Antigravity's own
@@ -112,7 +232,9 @@ actor AntigravityProvider: UsageProvider {
         // and an empty ring, while the server that would have answered sat
         // running on the same machine, never asked.
         if profile.slug == nil {
-            if let bridged = await localQuota(), !bridged.isEmpty {
+            let answer = try await localQuota(route: route)
+            try ensureStill(route)
+            if let bridged = answer, !bridged.isEmpty {
                 everBridged = true
                 UserDefaults.standard.set(true, forKey: "AntigravityEverBridged")
 
@@ -128,7 +250,7 @@ actor AntigravityProvider: UsageProvider {
                 // cannot serve the family that was chosen. Where the server
                 // does report that family, nothing changes and the keychain is
                 // still never read.
-                let windows = await completedWindows(bridged) ?? bridged
+                let windows = try await completedWindows(bridged, route: route) ?? bridged
 
                 let chosen = selection(for: windows)
                 return ProviderSnapshot(id: id, displayName: displayName, glyph: glyph,
@@ -143,17 +265,21 @@ actor AntigravityProvider: UsageProvider {
         }
 
         if profile.slug != nil {
+            try ensureStill(route)
             var credentials = try? AntigravityCredentials.load(for: profile)
+            try ensureStill(route)
             if let creds = credentials, (creds.isExpired || creds.accessToken.isEmpty), creds.refreshToken != nil {
-                if let refreshed = try? await AntigravityCredentials.refresh(credentials: creds, session: session) {
+                let refreshed = try? await AntigravityCredentials.refresh(credentials: creds, session: session)
+                try ensureStill(route)
+                if let refreshed {
                     credentials = refreshed
                     AntigravityCredentials.updateHeld(refreshed, for: profile)
                 }
             }
             if let credentials,
-               let windows = try? await quota(token: credentials.accessToken,
-                                              project: credentials.projectId,
-                                              isACP: false),
+               let windows = try await quota(token: credentials.accessToken,
+                                             project: credentials.projectId,
+                                             route: route),
                !windows.isEmpty {
                 return officialSnapshot(windows)
             }
@@ -165,7 +291,9 @@ actor AntigravityProvider: UsageProvider {
             var candidates: [FlavorCandidate] = []
             for flavor in AntigravityFlavor.allCases {
                 let isRunning = runningFlavors.contains(flavor)
+                try ensureStill(route)
                 let creds = try? AntigravityCredentials.load(for: flavor, profile: profile)
+                try ensureStill(route)
                 let lastActivity = flavor.lastActivityDate()
                 let canProvide = isRunning || (creds != nil && (!creds!.isExpired || creds!.refreshToken != nil))
                 let isActive = isRunning || (canProvide && (lastActivity != nil || (creds != nil && !creds!.isExpired)))
@@ -186,10 +314,12 @@ actor AntigravityProvider: UsageProvider {
             let ranked = AntigravityFlavor.rankCandidates(activeCandidates)
 
             for candidate in ranked {
-                if let snapshot = await tryFetchQuota(for: candidate, processTable: processTable) {
+                if let snapshot = try await tryFetchQuota(for: candidate, processTable: processTable,
+                                                          route: route) {
                     return snapshot
                 }
             }
+            try ensureStill(route)
         }
 
         // 4. Fallback to OMP SQLite store if offline or direct call fails
@@ -228,71 +358,52 @@ actor AntigravityProvider: UsageProvider {
         )
     }
 
-    private func tryFetchQuota(for candidate: FlavorCandidate, processTable: String) async -> ProviderSnapshot? {
+    private func tryFetchQuota(for candidate: FlavorCandidate, processTable: String,
+                               route: FetchRoute) async throws -> ProviderSnapshot? {
         switch candidate.flavor {
         case .ide:
             // The IDE's language server was asked first, before any of this,
             // and did not answer; asking it again here would only wait twice.
-            if let creds = candidate.credentials {
-                var activeCreds = creds
-                if (activeCreds.isExpired || activeCreds.accessToken.isEmpty) && activeCreds.refreshToken != nil {
-                    if let refreshed = try? await AntigravityCredentials.refresh(credentials: activeCreds, session: session) {
-                        activeCreds = refreshed
-                        AntigravityCredentials.updateHeld(refreshed, for: .ide, profile: profile)
-                    }
-                }
-                if !activeCreds.isExpired,
-                   let windows = try? await quota(token: activeCreds.accessToken, project: activeCreds.projectId, isACP: false),
-                   !windows.isEmpty {
-                    AntigravityCredentials.updateHeld(activeCreds, for: .ide, profile: profile)
-                    return officialSnapshot(windows)
-                }
-            }
-            return nil
+            return try await quotaSnapshot(candidate, isACP: false, route: route)
 
         case .cli:
             if candidate.isRunning, let bridge = AntigravityBridge.discover(processTable: processTable) {
-                if let windows = try? await AntigravityBridge.quota(from: bridge, session: localSession), !windows.isEmpty {
+                let windows = try? await AntigravityBridge.quota(from: bridge, session: localSession)
+                try ensureStill(route)
+                if let windows, !windows.isEmpty {
                     everBridged = true
                     UserDefaults.standard.set(true, forKey: "AntigravityEverBridged")
                     return officialSnapshot(windows)
                 }
             }
-            if let creds = candidate.credentials {
-                var activeCreds = creds
-                if (activeCreds.isExpired || activeCreds.accessToken.isEmpty) && activeCreds.refreshToken != nil {
-                    if let refreshed = try? await AntigravityCredentials.refresh(credentials: activeCreds, session: session) {
-                        activeCreds = refreshed
-                        AntigravityCredentials.updateHeld(refreshed, for: .cli, profile: profile)
-                    }
-                }
-                if !activeCreds.isExpired,
-                   let windows = try? await quota(token: activeCreds.accessToken, project: activeCreds.projectId, isACP: false),
-                   !windows.isEmpty {
-                    AntigravityCredentials.updateHeld(activeCreds, for: .cli, profile: profile)
-                    return officialSnapshot(windows)
-                }
-            }
-            return nil
+            return try await quotaSnapshot(candidate, isACP: false, route: route)
 
         case .acp:
-            if let creds = candidate.credentials {
-                var activeCreds = creds
-                if (activeCreds.isExpired || activeCreds.accessToken.isEmpty) && activeCreds.refreshToken != nil {
-                    if let refreshed = try? await AntigravityCredentials.refresh(credentials: activeCreds, session: session) {
-                        activeCreds = refreshed
-                        AntigravityCredentials.updateHeld(refreshed, for: .acp, profile: profile)
-                    }
-                }
-                if !activeCreds.isExpired,
-                   let windows = try? await quota(token: activeCreds.accessToken, project: activeCreds.projectId, isACP: true),
-                   !windows.isEmpty {
-                    AntigravityCredentials.updateHeld(activeCreds, for: .acp, profile: profile)
-                    return officialSnapshot(windows)
-                }
-            }
-            return nil
+            return try await quotaSnapshot(candidate, isACP: true, route: route)
         }
+    }
+
+    /// One flavor's credential, renewed if it has to be, then Cloud Code PA.
+    /// Nil when there is no credential or nothing came back.
+    private func quotaSnapshot(_ candidate: FlavorCandidate, isACP: Bool,
+                               route: FetchRoute) async throws -> ProviderSnapshot? {
+        guard var activeCreds = candidate.credentials else { return nil }
+        if (activeCreds.isExpired || activeCreds.accessToken.isEmpty) && activeCreds.refreshToken != nil {
+            try ensureStill(route)
+            let refreshed = try? await AntigravityCredentials.refresh(credentials: activeCreds, session: session)
+            try ensureStill(route)
+            if let refreshed {
+                activeCreds = refreshed
+                AntigravityCredentials.updateHeld(refreshed, for: candidate.flavor, profile: profile)
+            }
+        }
+        guard !activeCreds.isExpired else { return nil }
+        try ensureStill(route)
+        let windows = try await quota(token: activeCreds.accessToken, project: activeCreds.projectId,
+                                      isACP: isACP, route: route)
+        guard let windows, !windows.isEmpty else { return nil }
+        AntigravityCredentials.updateHeld(activeCreds, for: candidate.flavor, profile: profile)
+        return officialSnapshot(windows)
     }
 
     nonisolated func resolveHeadlineID(for windows: [LimitWindow]) -> String {
@@ -390,12 +501,134 @@ actor AntigravityProvider: UsageProvider {
         return (shown, resolveHeadlineID(for: shown), resolveWeeklyID(for: shown))
     }
 
+    private func officialCLISnapshot(freshness: UsageFreshness, now: Date = Date()) async throws -> ProviderSnapshot {
+        let maxAge: TimeInterval
+        switch freshness {
+        case .standard:   maxAge = AntigravityUsageCLI.standardThrottle
+        case .live:       maxAge = AntigravityUsageCLI.liveThrottle
+        case .fromSource: maxAge = 0
+        }
+
+        if let cached = cachedCLIReading, maxAge > 0, now.timeIntervalSince(cached.fetchedAt) < maxAge {
+            return buildCLISnapshot(from: cached, now: now)
+        }
+
+        do {
+            let reading = try await fetchOfficialCLIReading()
+            return buildCLISnapshot(from: reading, now: Date())
+        } catch let failure as AntigravityUsageCLI.Failure {
+            if let cached = cachedCLIReading, failure != .needsSignIn {
+                return buildCLISnapshot(from: cached, now: Date(), forceStale: true)
+            }
+            switch failure {
+            case .needsSignIn:
+                throw UsageProviderError.needsAuth
+            case .unsupportedSubcommand:
+                throw UsageProviderError.nothingMetered(L10n.t("Update agy CLI to 1.5.22 or newer to read usage"))
+            case .notInstalled:
+                throw UsageProviderError.nothingMetered(L10n.t("agy CLI was not found"))
+            case .timedOut, .malformed, .failed:
+                throw UsageProviderError.nothingMetered(L10n.t("No reading — agy usage did not return quota data"))
+            }
+        }
+    }
+
+    private func fetchOfficialCLIReading() async throws -> AntigravityUsageCLI.Reading {
+        if let existing = inFlightCLITask {
+            return try await existing.value
+        }
+        let override = self.cliUsageOverride
+        let task = Task<AntigravityUsageCLI.Reading, Error> {
+            let data: Data
+            if let override {
+                data = try await override()
+            } else if let executable = AntigravityUsageCLI.locate() {
+                data = try await AntigravityUsageCLI.run(executable: executable)
+            } else {
+                throw AntigravityUsageCLI.Failure.notInstalled
+            }
+            let now = Date()
+            let windows = try AntigravityUsageCLI.parse(data, now: now)
+            return AntigravityUsageCLI.Reading(fetchedAt: now, windows: windows)
+        }
+        inFlightCLITask = task
+        defer { inFlightCLITask = nil }
+        let reading = try await task.value
+        cachedCLIReading = reading
+        return reading
+    }
+
+    private func buildCLISnapshot(
+        from reading: AntigravityUsageCLI.Reading,
+        now: Date,
+        forceStale: Bool = false
+    ) -> ProviderSnapshot {
+        var windows = reading.windows
+        let preferredModel = Preferences.storedAntigravityHeadlineModel()
+        let limit = Preferences.storedAntigravityHeadlineLimit()
+        if preferredModel == .gemini,
+           let chosenMissing = AntigravityStatusLineQuota.noReading(for: limit, in: windows) {
+            windows.append(chosenMissing)
+        }
+        let chosen = selection(for: windows)
+        let isFresh = !forceStale && now.timeIntervalSince(reading.fetchedAt) <= AntigravityUsageCLI.freshness
+        var snapshot = ProviderSnapshot(id: id, displayName: displayName, glyph: glyph,
+                                        fidelity: .official,
+                                        status: isFresh ? .ok : .stale(since: reading.fetchedAt),
+                                        windows: chosen.windows,
+                                        headlineID: chosen.headlineID,
+                                        weeklyID: chosen.weeklyID)
+        snapshot.keepsHeadline = limit != .automatic
+        return snapshot
+    }
+
+    /// The Gemini reading AGY's status line saved.
+    ///
+    /// No file, or one that cannot be used, throws `nothingMetered`: that says
+    /// "no reading" on the ring, and it is one of the statuses that make the
+    /// store drop any remembered reading instead of re-showing it.
+    ///
+    /// A five-hour or weekly limit chosen in Settings that the file has no
+    /// current value for gets a window of that name reading nothing, so the
+    /// ring does not quietly show the other window under the chosen setting.
+    /// The other window stays in the details.
+    private func statusLineSnapshot(at url: URL, now: Date = Date()) throws -> ProviderSnapshot {
+        let reading: AntigravityStatusLineQuota.Reading
+        do {
+            guard let read = try AntigravityStatusLineQuota.read(at: url, now: now) else {
+                throw UsageProviderError.nothingMetered(L10n.t("No reading — AGY's status line has not saved one yet"))
+            }
+            reading = read
+        } catch let error as AntigravityStatusLineQuota.Failure {
+            Log.usage.error("Antigravity status line file unusable: \(String(describing: error), privacy: .public)")
+            throw UsageProviderError.nothingMetered(L10n.t("No reading — AGY's status line file is unreadable"))
+        }
+
+        var windows = reading.windows
+        let limit = Preferences.storedAntigravityHeadlineLimit()
+        if let chosen = AntigravityStatusLineQuota.noReading(for: limit, in: windows) {
+            windows.append(chosen)
+        }
+        let chosen = selection(for: windows)
+        let isFresh = now.timeIntervalSince(reading.observedAt) <= AntigravityStatusLineQuota.freshness
+        var snapshot = ProviderSnapshot(id: id, displayName: displayName, glyph: glyph,
+                                        fidelity: .official,
+                                        status: isFresh ? .ok : .stale(since: reading.observedAt),
+                                        windows: chosen.windows,
+                                        headlineID: chosen.headlineID,
+                                        weeklyID: chosen.weeklyID)
+        // A chosen limit stays the ring even with weekly-first switched on;
+        // Automatic is left to it, as before.
+        snapshot.keepsHeadline = limit != .automatic
+        return snapshot
+    }
+
     /// Ask Antigravity's language server, if it is running.
     ///
     /// Returns nil rather than throwing when it is not: Antigravity being
     /// closed is the ordinary case, not a fault, and the caller has an honest
     /// answer to fall back to.
-    private func localQuota(processTable: String? = nil) async -> [LimitWindow]? {
+    private func localQuota(processTable: String? = nil, route: FetchRoute) async throws -> [LimitWindow]? {
         if let localQuotaOverride { return await localQuotaOverride() }
         if let bridge {
             do {
@@ -406,10 +639,13 @@ actor AntigravityProvider: UsageProvider {
                 self.bridge = nil
             }
         }
+        // Not on to finding, or starting, a server for a choice that is gone.
+        try ensureStill(route)
         guard let fresh = await resolveEndpoint(processTable: processTable) else {
             Log.usage.debug("Antigravity localQuota discover failed to find process")
             return nil
         }
+        try ensureStill(route)
         self.bridge = fresh
         do {
             return try await AntigravityBridge.quota(from: fresh, session: localSession)
@@ -463,19 +699,24 @@ actor AntigravityProvider: UsageProvider {
     ///
     /// Returns nil when there is nothing to add or the direct answer cannot be
     /// had, so the caller keeps what it already has.
-    private func completedWindows(_ bridged: [LimitWindow]) async -> [LimitWindow]? {
-        let preferred = Preferences.storedAntigravityHeadlineModel().rawValue
+    ///
+    /// The family is the one the fetch started with, not whatever Settings
+    /// says by the time the language server has answered — see `ensureStill`.
+    private func completedWindows(_ bridged: [LimitWindow], route: FetchRoute) async throws -> [LimitWindow]? {
+        let preferred = route.model.rawValue
         guard !bridged.contains(where: { $0.id.hasPrefix(preferred) }) else { return nil }
         // An account that has no such group answers the same way every poll,
         // and each try is a keychain read and a round trip to Google. So a try
         // that could not help waits half an hour before the next.
         let now = Date()
         guard now >= completionPausedUntil else { return nil }
+        try ensureStill(route)
         completionPausedUntil = now.addingTimeInterval(Self.completionPause)
         guard let credentials = try? AntigravityCredentials.load(for: profile) else { return nil }
-        guard let direct = try? await quota(token: credentials.accessToken,
-                                            project: credentials.projectId),
-              !direct.isEmpty else { return nil }
+        // The keychain read can sit behind a prompt for as long as it is open.
+        try ensureStill(route)
+        let direct = try await quota(token: credentials.accessToken, project: credentials.projectId, route: route)
+        guard let direct, !direct.isEmpty else { return nil }
         if direct.contains(where: { $0.id.hasPrefix(preferred) }) {
             completionPausedUntil = .distantPast
         }
@@ -503,7 +744,8 @@ actor AntigravityProvider: UsageProvider {
     }
 
     /// Ask for the account's quota, returning nil when it is not allowed to.
-    private func quota(token: String, project: String? = nil, isACP: Bool = false) async throws -> [LimitWindow]? {
+    private func quota(token: String, project: String? = nil, isACP: Bool = false,
+                       route: FetchRoute) async throws -> [LimitWindow]? {
         let candidateEndpoints = isACP ? [prodQuotaEndpoint, quotaEndpoint] : [quotaEndpoint, prodQuotaEndpoint]
         for url in candidateEndpoints {
             var request = URLRequest(url: url)
@@ -519,7 +761,10 @@ actor AntigravityProvider: UsageProvider {
             request.httpBody = try? JSONSerialization.data(withJSONObject: bodyObj)
             request.timeoutInterval = 15
 
-            if let (data, response) = try? await session.data(for: request),
+            try ensureStill(route)
+            let result = try? await session.data(for: request)
+            try ensureStill(route)
+            if let (data, response) = result,
                (response as? HTTPURLResponse)?.statusCode == 200 {
                 let parsed = Self.windows(in: data)
                 if !parsed.isEmpty { return parsed }

@@ -234,7 +234,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let allProviders: [UsageProvider] = claudeProviders
                 + [CursorLocalProvider()]
                 + codexProfiles.map { CodexLocalProvider(profile: $0) }
-                + antigravityProfiles.map { AntigravityProvider(profile: $0) }
+                + antigravityProfiles.map {
+                    AntigravityProvider(profile: $0,
+                                        statusLineQuotaURL: AntigravityStatusLineQuota.defaultURL,
+                                        usesOfficialCLI: $0.slug == nil)
+                }
                 + [GLMProvider(), MiniMaxProvider(web: miniMaxWeb), GrokBotProvider(), DevinLocalProvider(), OpenCodeProvider()]
                 + grokProfiles.map { GrokLocalProvider(profile: $0) }
                 + commandCodeProfiles.map { CommandCodeProvider(profile: $0) }

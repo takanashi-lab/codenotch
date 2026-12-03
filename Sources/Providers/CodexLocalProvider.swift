@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import SQLite3
 
@@ -623,21 +624,27 @@ final class CodexStoreCache {
     /// which moves first. A missing file contributes nothing — an absent
     /// store is also an answer worth remembering rather than re-paying for.
     private static func stamp(of url: URL) -> Stamp {
-        func pair(_ url: URL) -> (Date?, UInt64) {
-            let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
-            return (attributes?[.modificationDate] as? Date,
-                    (attributes?[.size] as? NSNumber)?.uint64Value ?? 0)
+        func pair(_ path: String) -> (Date?, UInt64) {
+            var info = stat()
+            guard stat(path, &info) == 0 else { return (nil, 0) }
+            let modified = Date(timeIntervalSince1970:
+                TimeInterval(info.st_mtimespec.tv_sec)
+                + TimeInterval(info.st_mtimespec.tv_nsec) / 1_000_000_000)
+            return (modified, UInt64(max(0, info.st_size)))
         }
-        let db = pair(url)
-        let wal = pair(URL(fileURLWithPath: url.path + "-wal"))
+        let db = pair(url.path)
+        let wal = pair(url.path + "-wal")
         return Stamp(modified: [db.0, wal.0].compactMap { $0 }.max(),
                      size: db.1 + wal.1)
     }
 
     /// `(mtime, size)` of a plain file — a rollout, which has no `-wal`.
     private static func stamp(ofFile url: URL) -> Stamp {
-        let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
-        return Stamp(modified: attributes?[.modificationDate] as? Date,
-                     size: (attributes?[.size] as? NSNumber)?.uint64Value ?? 0)
+        var info = stat()
+        guard stat(url.path, &info) == 0 else { return Stamp(modified: nil, size: 0) }
+        let modified = Date(timeIntervalSince1970:
+            TimeInterval(info.st_mtimespec.tv_sec)
+            + TimeInterval(info.st_mtimespec.tv_nsec) / 1_000_000_000)
+        return Stamp(modified: modified, size: UInt64(max(0, info.st_size)))
     }
 }

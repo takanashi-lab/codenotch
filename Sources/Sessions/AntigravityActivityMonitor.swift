@@ -1,4 +1,5 @@
 import Combine
+import Darwin
 import Foundation
 import SQLite3
 
@@ -22,6 +23,61 @@ final class AntigravityActivityMonitor: AgentActivityMonitor {
     /// Generous, because a model can think for a while between two lines.
     private let staleAfter: TimeInterval
     private var timer: Timer?
+    private let scanQueue = DispatchQueue(label: "com.vinz.codenotch.sessions.antigravity", qos: .utility)
+    private let stateCache = StateCache()
+    private var scanInFlight = false
+    private var generation: UInt64 = 0
+
+    /// Remembers the parsed `(state, waitingFor)` for the newest transcript +
+    /// conversation database so idle polls do not re-read `transcript.jsonl`
+    /// or open/close SQLite when neither file changed.
+    final class StateCache {
+        struct FileStamp: Equatable {
+            let sec: Int
+            let nsec: Int
+            let size: Int64
+
+            static func of(_ path: String) -> FileStamp? {
+                var info = stat()
+                guard stat(path, &info) == 0 else { return nil }
+                return FileStamp(sec: info.st_mtimespec.tv_sec,
+                                 nsec: info.st_mtimespec.tv_nsec,
+                                 size: info.st_size)
+            }
+        }
+
+        struct Key: Equatable {
+            let transcriptPath: String
+            let transcript: FileStamp?
+            let db: FileStamp?
+            let wal: FileStamp?
+            let localeID: String
+        }
+
+        private var lastKey: Key?
+        private var lastState: (state: AgentSession.State, waitingFor: String?)?
+
+        func resolvedState(
+            trajectory: URL,
+            compute: () -> (state: AgentSession.State, waitingFor: String?)
+        ) -> (state: AgentSession.State, waitingFor: String?) {
+            let dbPath = AntigravityActivityMonitor.conversationDBURL(for: trajectory).path
+            let key = Key(
+                transcriptPath: trajectory.path,
+                transcript: FileStamp.of(trajectory.path),
+                db: FileStamp.of(dbPath),
+                wal: FileStamp.of(dbPath + "-wal"),
+                localeID: L10n.locale.identifier
+            )
+            if key == lastKey, let lastState {
+                return lastState
+            }
+            let computed = compute()
+            lastKey = key
+            lastState = computed
+            return computed
+        }
+    }
 
     init(roots: [URL] = AntigravityActivity.transcriptRoots,
          interval: TimeInterval = 2,
@@ -40,10 +96,11 @@ final class AntigravityActivityMonitor: AgentActivityMonitor {
 
     func start() {
         stop()
-        poll()
+        pollSync()
         let timer = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
-            self?.poll()
+            self?.pollAsync()
         }
+        timer.tolerance = min(0.3, interval * 0.25)
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
     }
@@ -51,25 +108,54 @@ final class AntigravityActivityMonitor: AgentActivityMonitor {
     func stop() {
         timer?.invalidate()
         timer = nil
+        generation &+= 1
     }
 
-    private func poll() {
-        let found = Self.read(roots: roots, staleAfter: staleAfter)
+    private func pollSync() {
+        let roots = self.roots
+        let staleAfter = self.staleAfter
+        let cache = self.stateCache
+        let found = scanQueue.sync {
+            Self.read(roots: roots, staleAfter: staleAfter, cache: cache)
+        }
         guard found != sessions else { return }
         sessions = found
+    }
+
+    private func pollAsync() {
+        guard !scanInFlight else { return }
+        scanInFlight = true
+        let expectedGeneration = generation
+        let roots = self.roots
+        let staleAfter = self.staleAfter
+        let cache = self.stateCache
+        scanQueue.async { [weak self] in
+            let found = Self.read(roots: roots, staleAfter: staleAfter, cache: cache)
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    self.scanInFlight = false
+                    guard self.generation == expectedGeneration else { return }
+                    guard found != self.sessions else { return }
+                    self.sessions = found
+                }
+            }
+        }
     }
 
     /// The most recent turn across every install — the same reasoning as
     /// `AntigravityActivity.transcriptRoots`. Watching one directory meant the
     /// ring never span for anyone whose Antigravity wrote to another.
-    static func read(roots: [URL], staleAfter: TimeInterval, now: Date = Date()) -> [AgentSession] {
+    static func read(roots: [URL], staleAfter: TimeInterval, now: Date = Date(),
+                     cache: StateCache? = nil) -> [AgentSession] {
         roots
-            .flatMap { read(root: $0, staleAfter: staleAfter, now: now) }
+            .flatMap { read(root: $0, staleAfter: staleAfter, now: now, cache: cache) }
             .max { $0.since < $1.since }
             .map { [$0] } ?? []
     }
 
-    static func read(root: URL, staleAfter: TimeInterval, now: Date = Date()) -> [AgentSession] {
+    static func read(root: URL, staleAfter: TimeInterval, now: Date = Date(),
+                     cache: StateCache? = nil) -> [AgentSession] {
         let manager = FileManager.default
         guard let trajectories = try? manager.contentsOfDirectory(
             at: root, includingPropertiesForKeys: nil
@@ -97,7 +183,8 @@ final class AntigravityActivityMonitor: AgentActivityMonitor {
 
         guard let newest, let session = session(trajectory: newest.url,
                                                 modified: newest.modified,
-                                                staleAfter: staleAfter, now: now)
+                                                staleAfter: staleAfter, now: now,
+                                                cache: cache)
         else { return [] }
         return [session]
     }
@@ -159,31 +246,38 @@ final class AntigravityActivityMonitor: AgentActivityMonitor {
         return (.idle, nil)
     }
 
+    nonisolated private static func conversationDBURL(for trajectory: URL) -> URL {
+        let conversationID = trajectory.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().lastPathComponent
+        return trajectory.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("conversations/" + conversationID + ".db")
+    }
+
     /// Only a transcript written within the window counts. An older one is a
     /// finished turn, and showing it as work in progress would be a guess
     /// dressed as a fact.
     static func session(
-        trajectory: URL, modified: Date, staleAfter: TimeInterval, now: Date
+        trajectory: URL, modified: Date, staleAfter: TimeInterval, now: Date,
+        cache: StateCache? = nil
     ) -> AgentSession? {
-        var (state, waitingFor) = tail(of: trajectory).map(parseState(inTail:)) ?? (.idle, nil)
-        
-        if state == .busy {
-            let conversationID = trajectory.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().lastPathComponent
-            let dbURL = trajectory.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("conversations/" + conversationID + ".db")
-            
-            if let db = SQLiteStore.open(dbURL) {
-                defer { sqlite3_close(db) }
-                // `status` is Antigravity's CortexStepStatus: 9 is WAITING,
-                // the step held for the person's approval. 2 is RUNNING, the
-                // newest step of every tool call in flight, and reading that
-                // as a wait peeked the notch once per tool in a busy turn.
-                let rows = SQLiteStore.rows(in: db, sql: "SELECT status FROM steps ORDER BY idx DESC LIMIT 1")
-                if rows.first == "9" {
-                    state = .waiting
-                    waitingFor = L10n.t("Permission")
+        let resolve = { () -> (state: AgentSession.State, waitingFor: String?) in
+            var (state, waitingFor) = tail(of: trajectory).map(parseState(inTail:)) ?? (.idle, nil)
+            if state == .busy {
+                let dbURL = conversationDBURL(for: trajectory)
+                if let db = SQLiteStore.open(dbURL) {
+                    defer { sqlite3_close(db) }
+                    // `status` is Antigravity's CortexStepStatus: 9 is WAITING,
+                    // the step held for the person's approval. 2 is RUNNING, the
+                    // newest step of every tool call in flight, and reading that
+                    // as a wait peeked the notch once per tool in a busy turn.
+                    let rows = SQLiteStore.rows(in: db, sql: "SELECT status FROM steps ORDER BY idx DESC LIMIT 1")
+                    if rows.first == "9" {
+                        state = .waiting
+                        waitingFor = L10n.t("Permission")
+                    }
                 }
             }
+            return (state, waitingFor)
         }
+        var (state, waitingFor) = cache?.resolvedState(trajectory: trajectory, compute: resolve) ?? resolve()
         
         let age = now.timeIntervalSince(modified)
         

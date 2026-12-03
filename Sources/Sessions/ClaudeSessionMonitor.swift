@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import Darwin
 import Foundation
 
 /// Watches one profile's `sessions` directory — `~/.claude/sessions` by
@@ -59,6 +60,54 @@ final class ClaudeSessionMonitor: ObservableObject, AgentActivityMonitor {
     private var livenessTimer: Timer?
     private var debounce: DispatchWorkItem?
     private var wakeObserver: NSObjectProtocol?
+    private let scanQueue = DispatchQueue(label: "com.vinz.codenotch.sessions.claude", qos: .utility)
+    private let recordCache = RecordCache()
+    private var scanInFlight = false
+    private var generation: UInt64 = 0
+
+    /// Caches parsed session JSON files by `(mtime, size)` so 2-second liveness
+    /// polls do not re-read, re-parse JSON, or look up localized strings for
+    /// unchanged registry files.
+    final class RecordCache {
+        struct Stamp: Equatable {
+            let sec: Int
+            let nsec: Int
+            let size: Int64
+            let localeID: String
+        }
+
+        private var entries: [String: (stamp: Stamp, record: ClaudeSessionRecord?)] = [:]
+
+        func record(at url: URL) -> ClaudeSessionRecord? {
+            let path = url.path
+            var info = stat()
+            guard stat(path, &info) == 0 else {
+                entries.removeValue(forKey: path)
+                return nil
+            }
+            let stamp = Stamp(sec: info.st_mtimespec.tv_sec,
+                              nsec: info.st_mtimespec.tv_nsec,
+                              size: info.st_size,
+                              localeID: L10n.locale.identifier)
+            if let hit = entries[path], hit.stamp == stamp {
+                return hit.record
+            }
+            let parsed: ClaudeSessionRecord?
+            if let data = try? Data(contentsOf: url),
+               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                parsed = ClaudeSessionRecord(json: json)
+            } else {
+                parsed = nil
+            }
+            entries[path] = (stamp, parsed)
+            return parsed
+        }
+
+        func prune(keeping livePaths: Set<String>) {
+            guard entries.count > livePaths.count else { return }
+            entries = entries.filter { livePaths.contains($0.key) }
+        }
+    }
 
     /// `livenessInterval` doubles as how often a running session's transcript
     /// is looked at, so it matches the Codex monitor's two seconds rather than
@@ -81,12 +130,13 @@ final class ClaudeSessionMonitor: ObservableObject, AgentActivityMonitor {
         // timer would stack on the first pair, so stop whatever is running.
         // (`AntigravityActivityMonitor` does the same.)
         stop()
-        rescan()
+        rescanSync()
         watchDirectory()
 
         let timer = Timer(timeInterval: livenessInterval, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.rescan() }
+            MainActor.assumeIsolated { self?.rescanAsync() }
         }
+        timer.tolerance = min(0.3, livenessInterval * 0.25)
         RunLoop.main.add(timer, forMode: .common)
         livenessTimer = timer
     }
@@ -97,6 +147,7 @@ final class ClaudeSessionMonitor: ObservableObject, AgentActivityMonitor {
         debounce?.cancel()
         source?.cancel()
         source = nil
+        generation &+= 1
     }
 
     private func watchDirectory() {
@@ -122,17 +173,57 @@ final class ClaudeSessionMonitor: ObservableObject, AgentActivityMonitor {
     private func scheduleRescan() {
         debounce?.cancel()
         let work = DispatchWorkItem { [weak self] in
-            MainActor.assumeIsolated { self?.rescan() }
+            MainActor.assumeIsolated { self?.rescanAsync() }
         }
         debounce = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.12, execute: work)
     }
 
-    private func rescan() {
-        let found = Self.read(directory: directory, transcripts: transcripts,
-                              ignoring: ignoredPIDs(),
-                              ignoringDirectories: ignoredWorkingDirectories,
-                              ownership: ownership)
+    private func rescanSync() {
+        let directory = self.directory
+        let transcripts = self.transcripts
+        let ignoring = self.ignoredPIDs()
+        let ignoringDirectories = self.ignoredWorkingDirectories
+        let ownership = self.ownership
+        let cache = self.recordCache
+        let found = scanQueue.sync {
+            Self.read(directory: directory, transcripts: transcripts,
+                      ignoring: ignoring,
+                      ignoringDirectories: ignoringDirectories,
+                      ownership: ownership,
+                      recordCache: cache)
+        }
+        apply(found: found)
+    }
+
+    private func rescanAsync() {
+        guard !scanInFlight else { return }
+        scanInFlight = true
+        let expectedGeneration = generation
+        let directory = self.directory
+        let transcripts = self.transcripts
+        let ignoring = self.ignoredPIDs()
+        let ignoringDirectories = self.ignoredWorkingDirectories
+        let ownership = self.ownership
+        let cache = self.recordCache
+        scanQueue.async { [weak self] in
+            let found = Self.read(directory: directory, transcripts: transcripts,
+                                  ignoring: ignoring,
+                                  ignoringDirectories: ignoringDirectories,
+                                  ownership: ownership,
+                                  recordCache: cache)
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    self.scanInFlight = false
+                    guard self.generation == expectedGeneration else { return }
+                    self.apply(found: found)
+                }
+            }
+        }
+    }
+
+    private func apply(found: [AgentSession]) {
         guard found != sessions else { return }   // don't churn SwiftUI for nothing
         // Only on a change, so this is a handful of lines an hour rather than a
         // firehose. It is the one way to see what the notch thinks is running
@@ -159,6 +250,7 @@ final class ClaudeSessionMonitor: ObservableObject, AgentActivityMonitor {
                      ignoring: Set<Int32> = [],
                      ignoringDirectories: Set<String> = [],
                      ownership: ClaudeSessionOwnership? = nil,
+                     recordCache: RecordCache? = nil,
                      isAttended: (Int32) -> Bool = ClaudeSessionMonitor.isAttended(pid:))
     -> [AgentSession] {
         let sources = ownership?.directories ?? [directory]
@@ -171,6 +263,7 @@ final class ClaudeSessionMonitor: ObservableObject, AgentActivityMonitor {
         for source in sources {
             for record in records(in: source, ignoring: ignoring,
                                   ignoringDirectories: ignoringDirectories,
+                                  recordCache: recordCache,
                                   isAttended: isAttended) {
                 if let ownership, !ownership.claims(record, foundIn: source) { continue }
                 live.append(record)
@@ -202,27 +295,38 @@ final class ClaudeSessionMonitor: ObservableObject, AgentActivityMonitor {
     /// same tab, drawn as an idle row nobody could find.
     static func records(in directory: URL, ignoring: Set<Int32> = [],
                         ignoringDirectories: Set<String> = [],
+                        recordCache: RecordCache? = nil,
                         isAttended: (Int32) -> Bool = ClaudeSessionMonitor.isAttended(pid:))
     -> [ClaudeSessionRecord] {
         let ignoredDirectories = Set(ignoringDirectories.map {
             URL(fileURLWithPath: $0).standardizedFileURL.path
         })
         let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
-        return names
-            .filter { $0.hasSuffix(".json") }
-            .compactMap { name -> ClaudeSessionRecord? in
-                let url = directory.appendingPathComponent(name)
-                guard let data = try? Data(contentsOf: url),
-                      let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                      let record = ClaudeSessionRecord(json: json),
-                      !ignoring.contains(record.pid),
-                      !ignoredDirectories.contains(URL(fileURLWithPath: record.cwd).standardizedFileURL.path),
-                      ProcessLiveness.isAlive(pid: record.pid, startedAt: record.startedAt),
-                      !ProcessLiveness.isStopped(pid: record.pid),
-                      !record.isFromSDK || isAttended(record.pid)
-                else { return nil }
-                return record
+        let jsonNames = names.filter { $0.hasSuffix(".json") }
+        var seenPaths: Set<String> = []
+        let result = jsonNames.compactMap { name -> ClaudeSessionRecord? in
+            let url = directory.appendingPathComponent(name)
+            if recordCache != nil { seenPaths.insert(url.path) }
+            let record: ClaudeSessionRecord?
+            if let recordCache {
+                record = recordCache.record(at: url)
+            } else if let data = try? Data(contentsOf: url),
+                      let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                record = ClaudeSessionRecord(json: json)
+            } else {
+                record = nil
             }
+            guard let record,
+                  !ignoring.contains(record.pid),
+                  !ignoredDirectories.contains(URL(fileURLWithPath: record.cwd).standardizedFileURL.path),
+                  ProcessLiveness.isAlive(pid: record.pid, startedAt: record.startedAt),
+                  !ProcessLiveness.isStopped(pid: record.pid),
+                  !record.isFromSDK || isAttended(record.pid)
+            else { return nil }
+            return record
+        }
+        recordCache?.prune(keeping: seenPaths)
+        return result
     }
 
     /// Whether somebody can be at this session: it has a terminal, or an

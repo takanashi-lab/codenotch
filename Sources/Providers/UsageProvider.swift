@@ -103,6 +103,11 @@ protocol UsageProvider {
     /// provider still refreshes on launch, on wake, when one of its windows
     /// rolls over, and whenever asked: refresh-all, per-cell, and Settings.
     var skipsIdleRefresh: Bool { get }
+    /// Whether the store may remember this provider's last reading — keep it
+    /// across launches and re-show it, aged, when a fetch fails. False for a
+    /// source that is read again at once and carries its own time, where a
+    /// remembered copy can only be older, or from somewhere no longer read.
+    var keepsLastReading: Bool { get }
     /// Optional custom icon image filename saved on disk.
     var customIconFilename: String? { get }
 }
@@ -119,6 +124,8 @@ extension UsageProvider {
     var isVisibleWhenAbsent: Bool { true }
 
     var skipsIdleRefresh: Bool { false }
+
+    var keepsLastReading: Bool { true }
 
     var customIconFilename: String? { nil }
 }

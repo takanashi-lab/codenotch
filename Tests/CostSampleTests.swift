@@ -109,6 +109,33 @@ final class CostSampleTests: XCTestCase {
         XCTAssertEqual(try rows(.weekly), [[0, 50], [30, 50]])
     }
 
+    func testCompactQuotaSamplesCollapsesRedundantRunsWithoutChangingPeriods() throws {
+        // Insert redundant identical rows directly, simulating a pre-compaction database.
+        var db: OpaquePointer?
+        XCTAssertEqual(sqlite3_open_v2(dir.appendingPathComponent("costs.sqlite").path, &db,
+                                       SQLITE_OPEN_READWRITE, nil), SQLITE_OK)
+        defer { sqlite3_close(db) }
+        for offset in stride(from: 0, through: 100, by: 5) {
+            let sql = "INSERT INTO quota_sample(ts, window, pct, resets_at) VALUES(\(t + offset), 'weekly', 25, \(t + 500));"
+            XCTAssertEqual(sqlite3_exec(db, sql, nil, nil, nil), SQLITE_OK)
+        }
+        for offset in stride(from: 105, through: 200, by: 5) {
+            let sql = "INSERT INTO quota_sample(ts, window, pct, resets_at) VALUES(\(t + offset), 'weekly', 40, \(t + 500));"
+            XCTAssertEqual(sqlite3_exec(db, sql, nil, nil, nil), SQLITE_OK)
+        }
+        let beforePeriods = store.periods(window: .weekly)
+        let beforeStart = store.currentPeriodStart(window: .weekly)
+
+        let removed = store.compactQuotaSamplesIfNeeded(threshold: 10)
+        XCTAssertGreaterThan(removed, 30)
+        XCTAssertEqual(try rows(.weekly), [[0, 25], [100, 25], [105, 40], [200, 40]])
+        let afterPeriods = store.periods(window: .weekly)
+        XCTAssertEqual(afterPeriods.map(\.start), beforePeriods.map(\.start))
+        XCTAssertEqual(afterPeriods.map(\.end), beforePeriods.map(\.end))
+        XCTAssertEqual(afterPeriods.map(\.usedPct), beforePeriods.map(\.usedPct))
+        XCTAssertEqual(store.currentPeriodStart(window: .weekly), beforeStart)
+    }
+
     // MARK: Token usage streaks
 
     /// Turns at local noon on the last three days. SQLite files them under

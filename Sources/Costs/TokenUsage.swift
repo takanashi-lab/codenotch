@@ -6,9 +6,21 @@ extension CostStore {
     /// indexed turns: the same shape the Codex server publishes, so the card
     /// draws both alike. Nil until anything has been indexed.
     func tokenUsage(now: Date = Date(), calendar: Calendar = .current) -> CodexTokenUsage? {
+        let dayOrdinal = Int(calendar.startOfDay(for: now).timeIntervalSince1970)
+        let tzSeconds = calendar.timeZone.secondsFromGMT(for: now)
         var days: [(key: String, tokens: Int)] = []
         var lifetime = 0
+        var cacheHit: (hit: Bool, value: CodexTokenUsage?) = (false, nil)
+        var snapshotGen: UInt64 = 0
         queue.sync {
+            snapshotGen = eventsGeneration
+            if let key = cachedTokenUsageKey,
+               key.generation == eventsGeneration,
+               key.day == dayOrdinal,
+               key.tzSeconds == tzSeconds {
+                cacheHit = (true, cachedTokenUsageValue)
+                return
+            }
             let sql = "SELECT date(ts, 'unixepoch', 'localtime') AS d, SUM(input + output + cache_read + cache_write)"
                     + " FROM usage_event GROUP BY d ORDER BY d"
             guard let st = prepare(sql) else { return }
@@ -20,7 +32,16 @@ extension CostStore {
                 lifetime += tokens
             }
         }
-        guard !days.isEmpty else { return nil }
+        if cacheHit.hit { return cacheHit.value }
+        guard !days.isEmpty else {
+            queue.sync {
+                if eventsGeneration == snapshotGen {
+                    cachedTokenUsageKey = (snapshotGen, dayOrdinal, tzSeconds)
+                    cachedTokenUsageValue = nil
+                }
+            }
+            return nil
+        }
 
         // Streaks over calendar days with any usage. SQLite wrote the keys as
         // Gregorian dates, so read them back in Gregorian: on a Buddhist or
@@ -58,6 +79,13 @@ extension CostStore {
                                               currentStreakDays: current,
                                               longestStreakDays: longest)
         let buckets = days.map { CodexTokenUsage.DailyBucket(startDate: $0.key, tokens: $0.tokens) }
-        return CodexTokenUsage(summary: summary, dailyUsageBuckets: buckets)
+        let result = CodexTokenUsage(summary: summary, dailyUsageBuckets: buckets)
+        queue.sync {
+            if eventsGeneration == snapshotGen {
+                cachedTokenUsageKey = (snapshotGen, dayOrdinal, tzSeconds)
+                cachedTokenUsageValue = result
+            }
+        }
+        return result
     }
 }

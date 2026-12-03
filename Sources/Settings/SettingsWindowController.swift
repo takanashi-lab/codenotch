@@ -9,6 +9,9 @@ import SwiftUI
 @MainActor
 final class SettingsWindowController: NSObject, NSWindowDelegate {
     private var window: NSWindow?
+    /// Remembered window position so closing can release the window and its
+    /// SwiftUI view graph while reopening still returns to the same spot.
+    private var lastWindowFrame: NSRect?
     /// Ends text editing when a click lands anywhere but a text field.
     private var clickAwayMonitor: Any?
     private let preferences: Preferences
@@ -153,6 +156,16 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
+        if let closing = notification.object as? NSWindow, closing === window {
+            lastWindowFrame = closing.frame
+            if let monitor = clickAwayMonitor {
+                NSEvent.removeMonitor(monitor)
+                clickAwayMonitor = nil
+            }
+            closing.delegate = nil
+            closing.contentView = nil
+            window = nil
+        }
         NSApp.setActivationPolicy(preferences.appPresence.activationPolicy)
     }
 
@@ -277,7 +290,12 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
                                    previewWeeklyLimitAlert: previewWeeklyLimitAlert,
                                    sendTestNotification: sendTestNotification)
         )
-        window.center()
+        if let saved = lastWindowFrame,
+           NSScreen.screens.contains(where: { $0.frame.intersects(saved) }) {
+            window.setFrameOrigin(saved.origin)
+        } else {
+            window.center()
+        }
         window.isReleasedWhenClosed = false
         self.window = window
         layoutTrafficLights(in: window)
