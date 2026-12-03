@@ -578,6 +578,12 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         // would leave every menu after this one saying "Refreshing…".
         refreshWait += 1
         isRefreshing = false
+        // Drop the hosted SwiftUI cards once AppKit finishes menu tracking so
+        // closed menus do not retain their view graphs in memory.
+        DispatchQueue.main.async { [weak self, weak menu] in
+            guard let self, let menu, self.builtMenu == nil else { return }
+            menu.removeAllItems()
+        }
         // The menu is handed back to the button, so the next plain click is
         // the action again and not a second menu. Asynchronously: AppKit is
         // still unwinding this menu's tracking, and taking it off the item

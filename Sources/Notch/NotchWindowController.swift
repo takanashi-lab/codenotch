@@ -56,8 +56,28 @@ final class NotchWindowController {
     private var clearHoverWork: DispatchWorkItem?
     private var clockTimer: Timer?
     private var cursorTimer: Timer?
+    private var lastCursorPollState: CursorPollState?
     /// Full-screen state on its own, slower beat. See `startWatchingFullScreen`.
     private var fullScreenTimer: Timer?
+
+    private struct CursorPollState: Equatable {
+        let panelFrame: CGRect
+        let localCursor: CGPoint
+        let isExpanded: Bool
+        let hoveredIndex: Int?
+        let isHoveringSettings: Bool
+        let isHoveringMove: Bool
+        let isPinned: Bool
+        let isAlwaysOn: Bool
+        let holdsForSession: Bool
+        let edge: NotchEdge
+        let sizeScale: CGFloat
+        let alongOffset: CGFloat
+        let mergesWithCutout: Bool
+        let snapshotCount: Int
+        let hasUpdatePrompt: Bool
+        let hasResetAlert: Bool
+    }
     private var fullScreenFollowUp: DispatchWorkItem?
     static let fullScreenPollInterval: TimeInterval = 2
 
@@ -1318,7 +1338,9 @@ final class NotchWindowController {
         if model.isExpanded, let index = model.hoveredIndex, let card = geometry.tooltipRect(index: index) {
             rects.append(card)
         }
-        hostingView?.interactiveRects = rects
+        if hostingView?.interactiveRects != rects {
+            hostingView?.interactiveRects = rects
+        }
         if let panel {
             // Runs for every mouse event on the screen. AppKit does not skip an
             // unchanged value: each assignment re-sends the window's event mask
@@ -1370,14 +1392,16 @@ final class NotchWindowController {
                 self.handleActiveSpaceOrAppChange()
             }
         }
+        poll.tolerance = min(0.3, Self.fullScreenPollInterval * 0.25)
         RunLoop.main.add(poll, forMode: .common)
         fullScreenTimer = poll
     }
 
     private func startWatchingCursor() {
         let poll = Timer(timeInterval: 0.3, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.cursorMoved() }
+            MainActor.assumeIsolated { self?.pollCursorIfNeeded() }
         }
+        poll.tolerance = 0.1
         RunLoop.main.add(poll, forMode: .common)
         cursorTimer = poll
 
@@ -1454,6 +1478,45 @@ final class NotchWindowController {
         return CGPoint(x: mouse.x - frame.minX, y: frame.maxY - mouse.y)
     }
 
+    private func currentCursorPollState(panel: NotchPanel, local: CGPoint) -> CursorPollState {
+        CursorPollState(
+            panelFrame: panel.frame,
+            localCursor: local,
+            isExpanded: model.isExpanded,
+            hoveredIndex: model.hoveredIndex,
+            isHoveringSettings: model.isHoveringSettings,
+            isHoveringMove: model.isHoveringMove,
+            isPinned: model.isPinned,
+            isAlwaysOn: model.isAlwaysOn,
+            holdsForSession: holdsForSession,
+            edge: model.edge,
+            sizeScale: model.sizeScale,
+            alongOffset: model.alongOffset,
+            mergesWithCutout: model.mergesWithCutout,
+            snapshotCount: model.snapshots.count,
+            hasUpdatePrompt: model.updatePrompt != nil,
+            hasResetAlert: model.activeResetAlert != nil
+        )
+    }
+
+    /// Stationary-pointer timer tick: skips geometry & font recomputation when
+    /// neither the pointer nor any notch layout/hover state has changed since
+    /// the last evaluation and no timed dwell/peek/fold transition is active.
+    private func pollCursorIfNeeded() {
+        guard let panel, !isOptionDragging else { return }
+        let local = localCursor(in: panel.frame)
+        let state = currentCursorPollState(panel: panel, local: local)
+        let hasActiveTransition = bandEnteredAt != nil
+            || peekUntil != nil
+            || restingOnGrip != nil
+            || foldWork != nil
+            || clearHoverWork != nil
+        if !hasActiveTransition, state == lastCursorPollState {
+            return
+        }
+        cursorMoved(at: local)
+    }
+
     // Not private: tests drive the hover fold through it, the same way they
     // drive the event fold through handleActiveSpaceOrAppChange.
     func cursorMoved() {
@@ -1464,7 +1527,7 @@ final class NotchWindowController {
     /// Panel-local input also lets tests exercise the real callback without
     /// moving the system pointer or posting mouse events.
     func cursorMoved(at local: CGPoint) {
-        guard panel != nil, !isOptionDragging else { return }
+        guard let panel, !isOptionDragging else { return }
         var geometry = cursorGeometry
         let wasExpanded = model.isExpanded
         let overTooltip = model.hoveredIndex
@@ -1483,7 +1546,7 @@ final class NotchWindowController {
                     ignoreAlwaysOn: shouldFoldForActiveAppOrWindow)
         // Opening calls onLook, which may change content, scale or placement
         // synchronously. Never carry the folded evaluation across that call.
-        if !wasExpanded { geometry = cursorGeometry }
+        if !wasExpanded && model.isExpanded { geometry = cursorGeometry }
 
         var target: Int?
         if model.isExpanded, let cell = geometry.cellIndex(at: local) {
@@ -1542,6 +1605,7 @@ final class NotchWindowController {
         }
 
         updateInteractiveRects(using: geometry)
+        lastCursorPollState = currentCursorPollState(panel: panel, local: local)
     }
 
     /// Opens on contact, folds shut after a pause — unless it has been pinned

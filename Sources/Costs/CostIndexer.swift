@@ -65,14 +65,20 @@ final class CostIndexer {
         // Newest first: the current period becomes correct before the backfill finishes.
         files.sort { $0.mtime > $1.mtime }
 
+        let cursors = store.allFileCursors()
         var changed = false
-        for f in files where indexFile(f.url) { changed = true }
+        for f in files {
+            autoreleasepool {
+                if indexFile(f.url, cachedCursor: cursors[f.url.path]) { changed = true }
+            }
+        }
+        store.shrinkMemory()
         if changed { onChange?() }
     }
 
     /// Returns true when new rows were written.
     @discardableResult
-    private func indexFile(_ url: URL) -> Bool {
+    private func indexFile(_ url: URL, cachedCursor: CostStore.FileCursor? = nil) -> Bool {
         let path = url.path
         // Every scan visits every transcript, so this runs thousands of times per
         // pass on a large history. stat() returns the same size/inode/mtime that
@@ -85,7 +91,7 @@ final class CostIndexer {
         let mtime = Double(st.st_mtimespec.tv_sec) + Double(st.st_mtimespec.tv_nsec) / 1e9
 
         var offset = 0
-        if let cursor = store.fileCursor(path) {
+        if let cursor = cachedCursor ?? store.fileCursor(path) {
             if cursor.inode != inode || size < cursor.offset {
                 offset = 0                          // rotated or truncated: re-read
             } else if size == cursor.offset {
@@ -116,11 +122,13 @@ final class CostIndexer {
             for i in 0..<buf.count {
                 guard buf[i] == 0x0A else { continue }
                 if i > start {
-                    let slice = UnsafeBufferPointer(rebasing: buf[start..<i])
-                    switch format == .claude ? parse(slice, folder: folder) : parseCodex(slice, path: path) {
-                    case .event(let e): events.append(e)
-                    case .malformed:    malformed += 1
-                    case .skip:         break
+                    autoreleasepool {
+                        let slice = UnsafeBufferPointer(rebasing: buf[start..<i])
+                        switch format == .claude ? parse(slice, folder: folder) : parseCodex(slice, path: path) {
+                        case .event(let e): events.append(e)
+                        case .malformed:    malformed += 1
+                        case .skip:         break
+                        }
                     }
                 }
                 start = i + 1

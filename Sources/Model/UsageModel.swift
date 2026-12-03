@@ -39,8 +39,8 @@ struct UsageMoneyBreakdown: Codable, Equatable, Sendable {
     /// point. The Spent/Remaining/Funded stats below stay labeled either way.
     func headlineText(showingRemaining: Bool) -> String {
         showingRemaining
-            ? "\(Percent.halves(for: spentFraction).left)% left"
-            : "\(Percent.text(for: spentFraction))% used"
+            ? L10n.t("\(Percent.halves(for: spentFraction).left)% left")
+            : L10n.t("\(Percent.text(for: spentFraction))% used")
     }
 }
 

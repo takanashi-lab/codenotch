@@ -4741,6 +4741,12 @@
             "state": "translated",
             "value": "월간 코드 한도"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "月間コード上限"
+          }
         }
       }
     },
@@ -73799,6 +73805,12 @@
             "state": "translated",
             "value": "%@의 Codex는 자체 로그인 없이 %@(%@)을(를) 거쳐 로그인하므로 여기에는 한도를 읽을 계정이 없어요."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 上の Codex は独自のログインではなく %3$@ の %2$@ 経由でサインインしているため、上限を読み取るアカウントがありません。"
+          }
         }
       }
     },
@@ -73827,6 +73839,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "프록시"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プロキシ"
           }
         }
       }
@@ -77869,6 +77887,12 @@
             "state": "translated",
             "value": "요금제 한도"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プラン上限"
+          }
         }
       }
     },
@@ -77885,6 +77909,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "한도 계산 방식"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上限の計算方法"
           }
         }
       }
@@ -77903,6 +77933,12 @@
             "state": "translated",
             "value": "자동 접기"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動で隠す"
+          }
         }
       }
     },
@@ -77919,6 +77955,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "경고 기준"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "警告しきい値"
           }
         }
       }
@@ -77937,6 +77979,12 @@
             "state": "translated",
             "value": "제공자의 주요 한도 사용량이 경고 기준을 넘으면 시스템 알림을 보내고 100%에 도달하면 다시 보내요. 각 기준을 넘을 때 한 번씩 알리고 집계 기간이 바뀐 뒤에만 다시 알려요. ‘계정’에서 제공자 항목 옆의 종 아이콘으로 알림을 끌 수 있어요."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プロバイダーのメイン上限が警告しきい値を超えたときと 100% に達したときにシステム通知を送ります（超過ごとに 1 回、枠がリセットされるまで再通知しません）。アカウント一覧の行の横にあるベルから個別にミュートできます。"
+          }
         }
       }
     },
@@ -77953,6 +78001,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Codenotch는 이 Mac에서 이미 로그인된 도구의 사용량을 읽으며 비밀번호를 요구하지 않아요. Claude Code(Claude 앱이 아닌 터미널 도구), Cursor(편집기 또는 cursor-agent), Codex, Antigravity, GLM, Grok, OpenCode, Command Code, GitHub Copilot, Kimi Code, Kiro, Amp, Apify, Kilo CLI, Muse, Higgsfield, Krea 중 하나를 설치해 로그인하거나 Gemini API 키(Gemini CLI, OpenCode, Hermes 경유)를 사용하세요. 그러면 노치에 링이 나타나요."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codenotch は、この Mac で既にサインイン済みのツールから使用量を読み取ります。パスワードを尋ねることはありません。Claude Code（Claude アプリではなくターミナルツール）、Cursor（エディタまたは cursor-agent）、Codex、Antigravity、GLM、Grok、OpenCode、Command Code、GitHub Copilot、Kimi Code、Kiro、Amp、Apify、Kilo CLI、Muse、Higgsfield、Krea、または Gemini API キー（Gemini CLI・OpenCode・Hermes 経由）のいずれかをインストールしてサインインすると、ノッチにリングが表示されます。"
           }
         }
       }
@@ -77971,6 +78025,12 @@
             "state": "translated",
             "value": "자동"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動"
+          }
         }
       }
     },
@@ -77987,6 +78047,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "최대 사용량으로 추정한 자동 한도로 되돌려요."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ピーク使用量に基づく自動推定上限に戻します。"
           }
         }
       }
@@ -78005,6 +78071,12 @@
             "state": "translated",
             "value": "직접 정하거나 최대 사용량으로 추정한 한도를 기준으로 링을 채워요. Google은 API 키의 한도를 공개하지 않아요."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "指定した上限、またはピーク使用量から推定した上限を基準にリングを表示します（Google は API キーの上限を公開していません）。"
+          }
         }
       }
     },
@@ -78021,6 +78093,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "요청 한도"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リクエスト上限"
           }
         }
       }
@@ -78039,6 +78117,12 @@
             "state": "translated",
             "value": "요청"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リクエスト"
+          }
         }
       }
     },
@@ -78055,6 +78139,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "직접 정한 한도를 기준으로 링을 채워요."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "指定した上限を基準にリングを表示します。"
           }
         }
       }
@@ -78073,6 +78163,12 @@
             "state": "translated",
             "value": "재설정 주기"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リセット間隔"
+          }
         }
       }
     },
@@ -78089,6 +78185,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "수동 할당량의 집계 기간이 바뀌는 주기를 정해요."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手動の上限枠がリセットされる頻度。"
           }
         }
       }
@@ -78107,6 +78209,12 @@
             "state": "translated",
             "value": "Krea API 키"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Krea API キー"
+          }
         }
       }
     },
@@ -78124,6 +78232,12 @@
             "state": "translated",
             "value": "Krea › Settings › API Tokens의 API 토큰을 붙여넣으세요. krea auth login을 실행했거나 KREA_API_KEY를 내보낸 경우에는 필요 없어요. 로그인 키체인에 저장돼요."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Krea › Settings › API Tokens から API トークンを貼り付けてください。krea auth login 済み、または KREA_API_KEY を設定済みの場合は不要です。ログインキーチェーンに保存されます。"
+          }
         }
       }
     },
@@ -78134,6 +78248,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "手机连接不可用。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スマートフォン連携は利用できません。"
           }
         }
       }
@@ -78152,6 +78272,12 @@
             "state": "translated",
             "value": "재설정 임박 순"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "期限が近い順"
+          }
         }
       }
     },
@@ -78168,6 +78294,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "주요 집계 기간이 가장 먼저 재설정되는 링부터 정렬해요. 1시간 후 재설정되는 링이 5시간 후 재설정되는 링보다 앞에 와요. 주요 링이나 주간 할당량을 모두 사용한 링은 맨 뒤로 가요."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メイン枠のリセットが最も早いリングから並べます（1 時間後にリセットされるリングが 5 時間後のものより先に表示されます）。メイン枠や週間枠を使い切ったリングは末尾に回ります。"
           }
         }
       }
@@ -78186,6 +78318,12 @@
             "state": "translated",
             "value": "Claude 세션을 제목으로 표시하고 비용 인덱서를 가볍게 만들었어요. Krea를 지원하고 일본어 번역을 최신 상태로 맞췄어요. Windows 작업 표시줄의 링도 노치와 같은 모양으로 그리도록 바꿨어요."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude セッションのタイトル表示、コスト集計の軽量化、Krea 対応、日本語翻訳の更新、ノッチ風の Windows タスクバー表示を追加しました。"
+          }
         }
       }
     },
@@ -78202,6 +78340,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "세션을 제목으로 표시"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "セッションのタイトル表示"
           }
         }
       }
@@ -78220,6 +78364,12 @@
             "state": "translated",
             "value": "Claude Code 세션은 폴더 이름 대신 세션 제목으로 나타나요."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code のセッションに、フォルダ名ではなく固有のタイトルを表示するようになりました。"
+          }
         }
       }
     },
@@ -78236,6 +78386,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "대화 기록이 많아도 가볍게 동작"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "履歴が多くても軽快に"
           }
         }
       }
@@ -78254,6 +78410,12 @@
             "state": "translated",
             "value": "비용 인덱서가 각 대화 기록을 훨씬 가볍게 확인해요. 비용은 사용량 측정값이 바뀔 때만 다시 계산해요."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コスト集計の各履歴チェックを大幅に軽量化し、使用量が変化したときだけ再計算するようになりました。"
+          }
         }
       }
     },
@@ -78270,6 +78432,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Krea와 Xiaomi MiMo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Krea と Xiaomi MiMo"
           }
         }
       }
@@ -78288,6 +78456,12 @@
             "state": "translated",
             "value": "Krea AI 링과 사용자 지정 엔드포인트용 MiMo 프리셋을 추가해요."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Krea AI のリングと、カスタムエンドポイント用の MiMo プリセットを追加しました。"
+          }
         }
       }
     },
@@ -78304,6 +78478,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "여러 Grok 계정"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "複数の Grok アカウント"
           }
         }
       }
@@ -78322,6 +78502,12 @@
             "state": "translated",
             "value": "Grok 홈 디렉터리마다 링이 따로 생겨요."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grok のホームディレクトリごとに 1 つのリングを表示します。"
+          }
         }
       }
     },
@@ -78335,6 +78521,12 @@
           }
         },
         "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日本語"
+          }
+        },
+        "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "日本語"
@@ -78356,6 +78548,12 @@
             "state": "translated",
             "value": "일본어 번역을 최신 상태로 맞췄어요."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日本語訳を最新に更新しました。"
+          }
         }
       }
     },
@@ -78372,6 +78570,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "주간 한도만 있는 Claude 요금제도 다시 정상적으로 읽어요. Claude Desktop이 다른 계정을 쓰면 하나뿐인 Claude 링에도 이름을 붙여요. 원격 Claude 측정값은 5분 동안 재사용해요. Kiro는 이제 /usage를 모델에 보내지 않아요. Kimi 월간 할당량과 MiniMax 중국 키를 지원해요. 재설정 시각이 지난 Grok Bot 측정값은 흐리게 보여 줘요. 소멸 위험 순으로 정렬하면 할당량이 먼저 소멸되는 링이 앞에 와요."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "週間上限のみの Claude プランを再び読み取れるようになり、Claude Desktop が別アカウントのときも単独の Claude リングに名前を表示します。リモート Claude の読み取りは 5 分間再利用され、Kiro は /usage をモデルへ送信しません。Kimi 月間枠や MiniMax 中国キーに対応し、リセットを過ぎた Grok Bot 表示は暗くなります。超過中のリングは期限が近い順に並びます。"
           }
         }
       }
@@ -78390,6 +78594,12 @@
             "state": "translated",
             "value": "자동(수동 변경 가능)"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動（手動上書き可）"
+          }
         }
       }
     },
@@ -78406,6 +78616,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "수동만"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手動のみ"
           }
         }
       }
@@ -78424,6 +78640,12 @@
             "state": "translated",
             "value": "자동 추정"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動推定"
+          }
         }
       }
     },
@@ -78440,6 +78662,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "최대 사용량으로 요금제 한도를 추정하고 직접 정한 값으로 바꿀 수 있어요."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ピーク使用量からプラン上限を推定し、手動での上書きも許可します。"
           }
         }
       }
@@ -78458,6 +78686,12 @@
             "state": "translated",
             "value": "직접 입력한 한도만 사용하며 최대 사용량으로 추정하지 않아요."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手動入力された上限のみを使用し、ピーク使用量からの推定を行いません。"
+          }
         }
       }
     },
@@ -78475,6 +78709,12 @@
             "state": "translated",
             "value": "측정된 최대 사용량만으로 요금제 한도를 추정해요."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "観測されたピーク使用量のみからプラン上限を推定します。"
+          }
         }
       }
     },
@@ -78485,6 +78725,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "监视 Ollama"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama を監視"
           }
         }
       }
@@ -78497,6 +78743,12 @@
             "state": "translated",
             "value": "Ollama 服务器地址"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama サーバーアドレス"
+          }
         }
       }
     },
@@ -78507,6 +78759,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "速度与思考"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "速度と思考状態"
           }
         }
       }
@@ -78519,6 +78777,12 @@
             "state": "translated",
             "value": "正在等待通过这个地址完成的响应。"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このアドレス経由の応答完了を待っています。"
+          }
         }
       }
     },
@@ -78530,6 +78794,12 @@
             "state": "translated",
             "value": "把聊天客户端的 Ollama 地址设为上面这个，或在终端运行："
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "チャットクライアントの Ollama アドレスを上記に設定するか、ターミナルで次を実行してください:"
+          }
         }
       }
     },
@@ -78540,6 +78810,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "保持 Codenotch 打开。每次原生 Ollama 响应完成后显示速度。直接发到服务器地址的请求在这里只能用于识别模型。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codenotch を起動したままにしてください。Ollama のネイティブ応答が完了するたびに速度が表示されます。サーバーアドレスへ直接送信されたリクエストではモデル検出のみ行われます。"
           }
         }
       }
@@ -78558,6 +78834,12 @@
             "state": "translated",
             "value": "사용 안 함"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隠さない"
+          }
         }
       }
     },
@@ -78574,6 +78856,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "전체 화면일 때"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フルスクリーン時"
           }
         }
       }
@@ -78592,6 +78880,12 @@
             "state": "translated",
             "value": "창이 겹칠 때"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重なったとき"
+          }
         }
       }
     },
@@ -78608,6 +78902,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "전체 화면 앱이나 겹치는 창 위에서도 노치를 그대로 표시해요."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フルスクリーンアプリや重なるウィンドウの上でもノッチを表示し続けます。"
           }
         }
       }
@@ -78626,6 +78926,12 @@
             "state": "translated",
             "value": "전체 화면 앱이 맨 앞에 있으면 노치를 접고 그 앱을 벗어나면 다시 표시해요."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フルスクリーンアプリが前面にある間はノッチを折りたたみ、抜けると元に戻ります。"
+          }
         }
       }
     },
@@ -78643,6 +78949,12 @@
             "state": "translated",
             "value": "전체 화면 앱이나 활성 창이 노치 영역과 겹치면 노치를 접어요."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フルスクリーンアプリやアクティブウィンドウが重なったときにノッチを折りたたみます。"
+          }
         }
       }
     },
@@ -78653,6 +78965,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "监视 oMLX"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "oMLX を監視"
           }
         }
       }
@@ -78665,6 +78983,12 @@
             "state": "translated",
             "value": "oMLX 服务器地址"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "oMLX サーバーアドレス"
+          }
         }
       }
     },
@@ -78675,6 +78999,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "活动、速度与 token"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アクティビティ・速度・トークン"
           }
         }
       }
@@ -78687,6 +79017,12 @@
             "state": "translated",
             "value": "oMLX 的服务器日志里还没有请求。"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "oMLX のサーバーログにまだリクエストがありません。"
+          }
         }
       }
     },
@@ -78697,6 +79033,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在读取 oMLX 的服务器日志…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "oMLX のサーバーログを読み取り中…"
           }
         }
       }
@@ -78709,6 +79051,12 @@
             "state": "translated",
             "value": "模型在做什么来自 oMLX 的管理活动接口，每秒轮询数次。速度和 token 数从 ~/.omlx/logs 读取；只保留数字，从不保留提示词或回复。"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "モデルの動作状態は oMLX の管理用アクティビティから毎秒複数回取得します。速度とトークン数は ~/.omlx/logs から数値のみを読み取り、プロンプトや返信内容は保持しません。"
+          }
         }
       }
     },
@@ -78719,6 +79067,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "监视 LM Studio"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LM Studio を監視"
           }
         }
       }
@@ -78731,6 +79085,12 @@
             "state": "translated",
             "value": "LM Studio 服务器地址"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LM Studio サーバーアドレス"
+          }
         }
       }
     },
@@ -78741,6 +79101,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "LM Studio 的服务器日志里还没有请求。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LM Studio のサーバーログにまだリクエストがありません。"
           }
         }
       }
@@ -78753,6 +79119,12 @@
             "state": "translated",
             "value": "正在读取 LM Studio 的服务器日志…"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LM Studio のサーバーログを読み取り中…"
+          }
         }
       }
     },
@@ -78763,6 +79135,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "模型在做什么来自 LM Studio 自己的状态，每秒轮询数次。速度、上下文占用和 token 数从 ~/.lmstudio/server-logs 读取；只保留数字，从不保留提示词或回复。经由 OpenAI 兼容端点的响应不带计时，所以速度在这里计时并标记 ~。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "モデルの動作状態は LM Studio のステータスから毎秒複数回取得します。速度・コンテキスト使用量・トークン数は ~/.lmstudio/server-logs から数値のみを読み取り、プロンプトや返信内容は保持しません。OpenAI 互換エンドポイントの応答には時刻が含まれないため、こちらで計測し ~ を付けます。"
           }
         }
       }
@@ -78781,6 +79159,12 @@
             "state": "translated",
             "value": "Kiro CLI가 --agent-engine v2를 거부했어요. 사용량을 읽으려면 kiro-cli를 업데이트하세요."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kiro CLI が --agent-engine v2 を拒否しました。使用量を読み取るには kiro-cli を更新してください。"
+          }
         }
       }
     },
@@ -78797,6 +79181,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "매일(자정)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "毎日（午前 0 時）"
           }
         }
       }
@@ -78815,6 +79205,12 @@
             "state": "translated",
             "value": "매주(월요일)"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "毎週（月曜日）"
+          }
         }
       }
     },
@@ -78831,6 +79227,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "매월(1일)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "毎月（1 日）"
           }
         }
       }
@@ -78849,6 +79251,12 @@
             "state": "translated",
             "value": "수동 재설정만"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手動リセットのみ"
+          }
         }
       }
     },
@@ -78865,6 +79273,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "직접 정한 한도를 기준으로 사용량을 로컬에서 집계해요."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定した上限に対して使用量をローカルで集計します。"
           }
         }
       }
@@ -78883,6 +79297,12 @@
             "state": "translated",
             "value": "한도 미설정"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上限未設定"
+          }
         }
       }
     },
@@ -78896,6 +79316,12 @@
           }
         },
         "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Krea CLI"
+          }
+        },
+        "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "Krea CLI"
@@ -78917,6 +79343,12 @@
             "state": "translated",
             "value": "Krea에 연결할 수 없어요. 연결을 확인하세요."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Krea に接続できませんでした。通信状態を確認してください。"
+          }
         }
       }
     },
@@ -78927,6 +79359,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "请使用这台 Mac 上的 HTTP 地址，例如 http://127.0.0.1:8000。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この Mac 上の HTTP アドレス（例: http://127.0.0.1:8000）を指定してください。"
           }
         }
       }
@@ -78939,6 +79377,12 @@
             "state": "translated",
             "value": "oMLX 服务器不可用。请在 oMLX 中启动服务器并检查地址。"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "oMLX サーバーに接続できません。oMLX でサーバーを起動し、アドレスを確認してください。"
+          }
         }
       }
     },
@@ -78949,6 +79393,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "这个服务器没有返回 oMLX 模型列表。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このサーバーは oMLX のモデル一覧を返しませんでした。"
           }
         }
       }
@@ -78961,6 +79411,12 @@
             "state": "translated",
             "value": "oMLX 拒绝了请求。~/.omlx/settings.json 中的 API 密钥无法读取，或不是主密钥。"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "oMLX がリクエストを拒否しました。~/.omlx/settings.json の API キーを読み取れないか、メインキーではありません。"
+          }
         }
       }
     },
@@ -78971,6 +79427,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "运行一次 `cursor-agent login` — 刘海会读取那个会话。如果你装了 Cursor 编辑器，它也一样可用。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "`cursor-agent login` を一度実行すると、ノッチがそのセッションを読み取ります。Cursor エディタがある場合も同様に動作します。"
           }
         }
       }
@@ -78989,6 +79451,12 @@
             "state": "translated",
             "value": "Krea 워크스페이스나 크레딧을 찾을 수 없어요."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Krea のワークスペースやクレジットが見つかりませんでした。"
+          }
         }
       }
     },
@@ -79006,6 +79474,12 @@
             "state": "translated",
             "value": "Krea가 크레딧 잔액을 보고하지 않았어요."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Krea のクレジット残高が報告されませんでした。"
+          }
         }
       }
     },
@@ -79016,6 +79490,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "请使用这台 Mac 上的 HTTP 地址，例如 http://127.0.0.1:1234。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この Mac 上の HTTP アドレス（例: http://127.0.0.1:1234）を指定してください。"
           }
         }
       }
@@ -79028,6 +79508,12 @@
             "state": "translated",
             "value": "LM Studio 服务器不可用。请在 LM Studio 的 Developer 标签页启动服务器并检查地址。"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LM Studio サーバーに接続できません。LM Studio の Developer タブでサーバーを起動し、アドレスを確認してください。"
+          }
         }
       }
     },
@@ -79038,6 +79524,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "这个服务器没有返回 LM Studio 模型列表。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このサーバーは LM Studio のモデル一覧を返しませんでした。"
           }
         }
       }
@@ -79050,6 +79542,12 @@
             "state": "translated",
             "value": "LM Studio 需要 API token。在 LM Studio → Developer → Server Settings 中创建一个，然后粘贴到「设置 → LM Studio」。"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LM Studio には API トークンが必要です。LM Studio → Developer → Server Settings で作成し、設定 → LM Studio に貼り付けてください。"
+          }
         }
       }
     },
@@ -79060,6 +79558,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "请使用这台 Mac 上的 HTTP 地址，例如 http://127.0.0.1:11434。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この Mac 上の HTTP アドレス（例: http://127.0.0.1:11434）を指定してください。"
           }
         }
       }
@@ -79072,6 +79576,12 @@
             "state": "translated",
             "value": "Ollama 服务器不可用。请打开 Ollama 并检查服务器地址。"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama サーバーに接続できません。Ollama を起動し、サーバーアドレスを確認してください。"
+          }
         }
       }
     },
@@ -79083,6 +79593,12 @@
             "state": "translated",
             "value": "这个服务器没有返回 Ollama 模型列表。"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このサーバーは Ollama のモデル一覧を返しませんでした。"
+          }
         }
       }
     },
@@ -79093,6 +79609,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "无法启动中继。请检查 11435 端口是否空闲，且服务器使用的是其他端口。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リレーを開始できません。ポート 11435 が空いていること、およびサーバーが別のポートを使用していることを確認してください。"
           }
         }
       }
@@ -79111,6 +79633,12 @@
             "state": "translated",
             "value": "터미널에서 krea auth login을 실행하거나 설정에서 Krea API 키를 붙여넣으세요"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ターミナルで krea auth login を実行するか、設定で Krea API キーを貼り付けてください"
+          }
         }
       }
     },
@@ -79121,6 +79649,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Krea CLI 退出，状态码 %d"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Krea CLI がステータス %d で終了しました"
           }
         }
       }
@@ -79133,6 +79667,12 @@
             "state": "translated",
             "value": "Higgsfield CLI 退出，状态码 %d"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Higgsfield CLI がステータス %d で終了しました"
+          }
         }
       }
     },
@@ -79143,6 +79683,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld / %lld · 额外 +%lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$lld 中 %1$lld · +%3$lld 追加"
           }
         }
       }
@@ -79155,6 +79701,12 @@
             "state": "translated",
             "value": "剩余 %lld 积分"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "残り %lld クレジット"
+          }
         }
       }
     },
@@ -79165,6 +79717,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "LM Studio 返回 HTTP %lld。请检查服务器地址和配置。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LM Studio が HTTP %lld を返しました。サーバーアドレスと設定を確認してください。"
           }
         }
       }
@@ -79177,6 +79735,12 @@
             "state": "translated",
             "value": "oMLX 返回 HTTP %lld。请检查服务器地址和配置。"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "oMLX が HTTP %lld を返しました。サーバーアドレスと設定を確認してください。"
+          }
         }
       }
     },
@@ -79187,6 +79751,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ollama 返回 HTTP %lld。请检查服务器地址和配置。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama が HTTP %lld を返しました。サーバーアドレスと設定を確認してください。"
           }
         }
       }
@@ -79199,6 +79769,12 @@
             "state": "translated",
             "value": "每 %lld 小时"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 時間ごと"
+          }
         }
       }
     },
@@ -79209,6 +79785,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "每 %lld 分钟"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 分ごと"
           }
         }
       }
@@ -79221,6 +79803,12 @@
             "state": "translated",
             "value": "就绪 · %@"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "準備完了 · %@"
+          }
         }
       }
     },
@@ -79231,6 +79819,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在监听 %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ で待機中"
           }
         }
       }
@@ -79243,6 +79837,12 @@
             "state": "translated",
             "value": "今日：%lld 次请求 · 输入 %@ token · 输出 %@，涉及 %lld 个有历史记录的模型。"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本日: %1$lld リクエスト · 入力 %2$@ トークン · 出力 %3$@ トークン（履歴のある %4$lld モデル）"
+          }
         }
       }
     },
@@ -79253,6 +79853,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "已收到 %lld 个模型的生成速度。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 個のモデルの生成速度を受信しました。"
           }
         }
       }
@@ -79265,6 +79871,12 @@
             "state": "translated",
             "value": "观测峰值：%@ token"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "観測ピーク: %@ トークン"
+          }
         }
       }
     },
@@ -79275,6 +79887,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "推算：约 %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "推定: 約 %@"
           }
         }
       }
@@ -79287,6 +79905,12 @@
             "state": "translated",
             "value": "观测峰值：%lld 次请求"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "観測ピーク: %lld リクエスト"
+          }
         }
       }
     },
@@ -79298,6 +79922,12 @@
             "state": "translated",
             "value": "推算：约 %lld"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "推定: 約 %lld"
+          }
         }
       }
     },
@@ -79308,6 +79938,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "已在 %@:%@ 就绪"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@:%2$@ で準備完了"
           }
         }
       }
@@ -79848,6 +80484,1293 @@
           "stringUnit": {
             "state": "translated",
             "value": "메인 링에 각 제공업체의 세션·주간·월간 한도 중 가장 많이 찬 것을 표시합니다. 5시간 창이 비어 있어도 소진된 주간 또는 월간 한도는 100%로 표시됩니다. 대체된 창은 카드에 그대로 남습니다. 알림과 메뉴 막대는 그대로이며, Claude 일일 페이스 링은 켜져 있으면 계속 우선합니다."
+          }
+        }
+      }
+    },
+    "%@%% left": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "残り %@%%"
+          }
+        }
+      }
+    },
+    "%@%% used": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@%% 使用"
+          }
+        }
+      }
+    },
+    "Couldn't answer. Pick it in its terminal": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回答できませんでした。ターミナル上で選択してください"
+          }
+        }
+      }
+    },
+    "Other": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "その他"
+          }
+        }
+      }
+    },
+    "Waiting for you": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入力待ち"
+          }
+        }
+      }
+    },
+    "Ready": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "待機中"
+          }
+        }
+      }
+    },
+    "Copied. Click the terminal, then ⌘V": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コピーしました。ターミナルをクリックして ⌘V で貼り付けてください"
+          }
+        }
+      }
+    },
+    "Set up. Reload %@ once, then send again": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定完了。%@ を一度再読み込みしてから再送信してください"
+          }
+        }
+      }
+    },
+    "Couldn't reach %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ に接続できませんでした"
+          }
+        }
+      }
+    },
+    "Stopping…": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止中…"
+          }
+        }
+      }
+    },
+    "Stopped %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を停止しました"
+          }
+        }
+      }
+    },
+    "Reload %@ once to stop from here. Press Esc in its terminal": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ここから停止するには %@ を一度再読み込みしてください。ターミナルで Esc を押して停止できます"
+          }
+        }
+      }
+    },
+    "Couldn't stop %@. Press Esc in its terminal": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を停止できませんでした。ターミナルで Esc を押してください"
+          }
+        }
+      }
+    },
+    "Stop (Esc)": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止 (Esc)"
+          }
+        }
+      }
+    },
+    "Hide the conversation": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会話を隠す"
+          }
+        }
+      }
+    },
+    "Show the conversation": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会話を表示"
+          }
+        }
+      }
+    },
+    "%@. Click for the next session": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@。クリックで次のセッションへ"
+          }
+        }
+      }
+    },
+    "All sessions": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべてのセッション"
+          }
+        }
+      }
+    },
+    "No Claude session in a terminal": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ターミナルに Claude セッションがありません"
+          }
+        }
+      }
+    },
+    "Sending…": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送信中…"
+          }
+        }
+      }
+    },
+    "Clauding…": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "応答中…"
+          }
+        }
+      }
+    },
+    "Start claude in a terminal": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ターミナルで claude を起動してください"
+          }
+        }
+      }
+    },
+    "Chat here…": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ここから送信…"
+          }
+        }
+      }
+    },
+    "Nothing said yet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まだやり取りがありません。"
+          }
+        }
+      }
+    },
+    "Opens in its terminal": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ターミナルで開きます"
+          }
+        }
+      }
+    },
+    "Dark": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ダーク"
+          }
+        }
+      }
+    },
+    "Match the Dock": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dock に合わせる"
+          }
+        }
+      }
+    },
+    "Flat Black": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フラットブラック"
+          }
+        }
+      }
+    },
+    "Flat White": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フラットホワイト"
+          }
+        }
+      }
+    },
+    "Terminal %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ターミナル %lld"
+          }
+        }
+      }
+    },
+    "Terminal %lld — %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ターミナル %1$lld — %2$@"
+          }
+        }
+      }
+    },
+    "codex-auth exited with status %d": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "codex-auth がステータス %d で終了しました"
+          }
+        }
+      }
+    },
+    "codex-auth is not installed": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "codex-auth がインストールされていません"
+          }
+        }
+      }
+    },
+    "Available tokens (estimate)": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "利用可能トークン（推定）"
+          }
+        }
+      }
+    },
+    "MiMo refused the request.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MiMo がリクエストを拒否しました。"
+          }
+        }
+      }
+    },
+    "Token Plan": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "トークンプラン"
+          }
+        }
+      }
+    },
+    "MiMo reported no Token Plan usage": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MiMo からトークンプランの使用量が報告されませんでした"
+          }
+        }
+      }
+    },
+    "Bonus credits": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ボーナスクレジット"
+          }
+        }
+      }
+    },
+    "This OpenCode key has expired. Create a new key in the OpenCode console": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この OpenCode キーは期限切れです。OpenCode コンソールで新しいキーを作成してください"
+          }
+        }
+      }
+    },
+    "Switch to %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ に切り替え"
+          }
+        }
+      }
+    },
+    "Runs %@ in your terminal to switch the active account.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ターミナルで %@ を実行してアクティブなアカウントを切り替えます。"
+          }
+        }
+      }
+    },
+    "Remaining balance": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "残高"
+          }
+        }
+      }
+    },
+    "Lifetime spend": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "累計使用額"
+          }
+        }
+      }
+    },
+    "Shows usable credit left directly (for example, ¥100) without basing the indicator on historical spending.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これまでの消費履歴ではなく、利用可能な残高（例: ¥100）をそのまま表示します。"
+          }
+        }
+      }
+    },
+    "Shows spent share of total funded credits across the account's lifetime.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アカウント累計のチャージ総額に対する使用割合を表示します。"
+          }
+        }
+      }
+    },
+    "Indicator display": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "インジケーター表示"
+          }
+        }
+      }
+    },
+    "Indicator reads": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表示内容"
+          }
+        }
+      }
+    },
+    "Small (85%)": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小 (85%)"
+          }
+        }
+      }
+    },
+    "Standard (100%)": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "標準 (100%)"
+          }
+        }
+      }
+    },
+    "Medium (115%)": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中 (115%)"
+          }
+        }
+      }
+    },
+    "Large (130%)": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大 (130%)"
+          }
+        }
+      }
+    },
+    "Extra Large (150%)": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "特大 (150%)"
+          }
+        }
+      }
+    },
+    "Compact font size for tight layouts.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コンパクトな文字サイズ。"
+          }
+        }
+      }
+    },
+    "Default design proportions.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "標準の文字サイズ。"
+          }
+        }
+      }
+    },
+    "Slightly larger type for improved legibility.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "少し大きめで読みやすいサイズ。"
+          }
+        }
+      }
+    },
+    "Easier to read on high-resolution and high-DPI displays.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高解像度ディスプレイでも見やすいサイズ。"
+          }
+        }
+      }
+    },
+    "Maximum legibility for small screens or distant viewing.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "離れた位置や小さい画面でも最も見やすいサイズ。"
+          }
+        }
+      }
+    },
+    "Text": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "テキスト"
+          }
+        }
+      }
+    },
+    "Markers": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マーカー"
+          }
+        }
+      }
+    },
+    "Bars": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バー"
+          }
+        }
+      }
+    },
+    "The current text presentation: the provider's mark, percentage and countdown.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "従来のテキスト表示（アイコン・パーセント・残り時間）。"
+          }
+        }
+      }
+    },
+    "One compact status point per selected provider, coloured by usage state.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選択したプロバイダーごとに、使用状況で色分けした小さなドットを表示します。"
+          }
+        }
+      }
+    },
+    "A short usage bar per selected provider, with exact figures kept in the tooltip and menu.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選択したプロバイダーごとに短い使用量バーを表示します。正確な数値はツールチップとメニューで確認できます。"
+          }
+        }
+      }
+    },
+    "Display options and peak/off-peak pricing for your DeepSeek spend.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DeepSeek の表示方法とピーク／オフピーク料金の設定。"
+          }
+        }
+      }
+    },
+    "A pill beside the Dock that talks to your Claude Code sessions.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dock の横から Claude Code セッションとやり取りできるバー。"
+          }
+        }
+      }
+    },
+    "New": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新機能"
+          }
+        }
+      }
+    },
+    "Show Codedock beside the Dock": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dock の横に Codedock を表示"
+          }
+        }
+      }
+    },
+    "A pill next to the Dock with the ring of the Claude session you are talking to, what it is doing, and a line to send it a message. Click its repository to step to the next session; the arrow lists them all.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "やり取り中の Claude セッションのリング・動作状態・メッセージ入力欄を Dock の横に表示します。リポジトリ名をクリックすると次のセッションへ切り替わり、矢印で一覧を開けます。"
+          }
+        }
+      }
+    },
+    "Colour": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カラー"
+          }
+        }
+      }
+    },
+    "Look": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外観"
+          }
+        }
+      }
+    },
+    "Match the Dock uses the Dock's own frosted glass. Flat White and Flat Black are solid, with text to match.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「Dock に合わせる」は Dock と同じすりガラス調です。「フラットホワイト」と「フラットブラック」は単色背景です。"
+          }
+        }
+      }
+    },
+    "Position": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "位置"
+          }
+        }
+      }
+    },
+    "Beside the Dock": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dock の横"
+          }
+        }
+      }
+    },
+    "It moves to the other side when there is no room.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スペースがないときは反対側へ移動します。"
+          }
+        }
+      }
+    },
+    "What it needs": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "必要な権限"
+          }
+        }
+      }
+    },
+    "Accessibility": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アクセシビリティ"
+          }
+        }
+      }
+    },
+    "Allowed": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "許可済み"
+          }
+        }
+      }
+    },
+    "Allow…": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "許可する…"
+          }
+        }
+      }
+    },
+    "To sit level with the Dock's icons, and to type into terminals other than Terminal and iTerm2.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dock のアイコンと同じ高さに配置し、ターミナルや iTerm2 以外の端末へ入力するために必要です。"
+          }
+        }
+      }
+    },
+    "Sessions in VS Code, Cursor or Windsurf are reached through a small extension Codenotch installs there the first time you send to one. Reload the editor's window once after that.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VS Code・Cursor・Windsurf のセッションには、初回送信時に Codenotch が導入する小さな拡張機能経由で接続します。導入後にエディタのウィンドウを一度再読み込みしてください。"
+          }
+        }
+      }
+    },
+    "Keep open while a session is active": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "セッション動作中は開いたままにする"
+          }
+        }
+      }
+    },
+    "The notch stays open while any session is working or waiting on you, and goes back to opening on hover once none is.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "いずれかのセッションが動作中または入力待ちの間はノッチを開いたままにし、終了するとホバーで開く動作に戻ります。"
+          }
+        }
+      }
+    },
+    "Font size": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文字サイズ"
+          }
+        }
+      }
+    },
+    "Visual mode": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表示スタイル"
+          }
+        }
+      }
+    },
+    "Codedock": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codedock"
+          }
+        }
+      }
+    },
+    "Cursor reads again on its newest builds, sign-in buttons find their tools, and a ring that can lead with the fullest limit.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最新 Cursor の読み取り復活、サインインボタンのコマンド検出改善、最も逼迫している上限をメインに表示する設定を追加しました。"
+          }
+        }
+      }
+    },
+    "Cursor, signed in": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cursor のサインイン読み取り"
+          }
+        }
+      }
+    },
+    "Recent Cursor builds encrypt their sign-in token; Codenotch now opens it, so the ring no longer asks you to sign in while the editor is signed in. The first read may ask once for Keychain access to Cursor Safe Storage.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近の Cursor はサインイントークンを暗号化します。Codenotch が復号に対応したため、サインイン済みエディタで再ログインを求められなくなりました。初回のみキーチェーン（Cursor Safe Storage）の許可画面が出る場合があります。"
+          }
+        }
+      }
+    },
+    "Sign-in buttons find their tools": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サインインボタンのツール検出"
+          }
+        }
+      }
+    },
+    "Sign in to Grok and Codex now run the tool by its full path, so a tool installed outside your terminal's PATH no longer says \"command not found\".": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grok と Codex のサインインがコマンドをフルパスで実行するようになり、PATH 外に導入されたツールでも「command not found」にならなくなりました。"
+          }
+        }
+      }
+    },
+    "The fullest limit on the ring": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最も逼迫した上限をリングに表示"
+          }
+        }
+      }
+    },
+    "Turn on Ring shows the fullest limit in Settings → Appearance, and the main ring follows whichever window — session, week or month — is closest to running out.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定 → 外観で「最も逼迫した上限を表示」をオンにすると、セッション・週間・月間のうち残り余裕が一番少ない枠をメインリングに表示します。"
+          }
+        }
+      }
+    },
+    "A readable pace tick on yellow and green bars; cards stay dark over a light window; DeepSeek's whole balance under its ring; Activity prices Codex and Claude sessions correctly; token streaks on Buddhist and Japanese calendars; limit alerts on remaining budgets; and a running Antigravity step reads as work.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "黄色・緑バーのペース目盛りの視認性向上、明るいウィンドウ上でもカードがダーク表示を維持、DeepSeek リング下の残高表示、アクティビティでの Codex／Claude 料金計算修正、和暦・仏暦での連続利用日数対応、残高ベースの上限通知、Antigravity 実行中ステップの稼働判定を改善しました。"
+          }
+        }
+      }
+    },
+    "Codedock: a pill beside the Dock to talk to your Claude Code sessions without leaving what you are doing.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codedock: 作業を離れずに Dock の横から Claude Code セッションと会話できるバーを追加しました。"
+          }
+        }
+      }
+    },
+    "Turn it on in Settings → Appearance → Codedock. It shows the session's usage ring and what Claude is doing right now, and sends what you type straight into its terminal — VS Code, Cursor, Terminal, iTerm2 and more.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定 → 外観 → Codedock から有効にできます。セッションの使用量リングと現在の状態を表示し、入力した内容をそのまま VS Code・Cursor・ターミナル・iTerm2 などへ送信できます。"
+          }
+        }
+      }
+    },
+    "Every session, one click away": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ワンクリックで全セッションへ"
+          }
+        }
+      }
+    },
+    "Step through sessions by their repository, or open the list grouped by repository and branch.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リポジトリごとにセッションを切り替えたり、リポジトリ・ブランチ別の一覧を開いたりできます。"
+          }
+        }
+      }
+    },
+    "Slash commands, questions and the conversation": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スラッシュコマンド・質問応答・会話表示"
+          }
+        }
+      }
+    },
+    "Type / for Claude Code's commands, /model and others with their options; answer Claude's questions; open the latest exchange; and stop a turn with Esc.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "/ で Claude Code のコマンドやオプションを入力でき、質問への回答、最新のやり取りの確認、Esc での停止にも対応しています。"
+          }
+        }
+      }
+    },
+    "Images inline": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画像の貼り付けに対応"
+          }
+        }
+      }
+    },
+    "Paste or drop an image and it sits in the sentence as a small frame.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画像を貼り付けまたはドロップすると、入力欄の中にサムネイルとして入ります。"
+          }
+        }
+      }
+    },
+    "Your look": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選べる見た目"
+          }
+        }
+      }
+    },
+    "Dark, Match the Dock, Flat Black or Flat White, on the left or the right of the Dock.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ダーク・Dock に合わせる・フラットブラック・フラットホワイトから選べ、Dock の左右どちらにも置けます。"
+          }
+        }
+      }
+    },
+    "A Claude session with a shell left running in the background now reads as ready, not working.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックグラウンドのシェルが残った Claude セッションが動作中ではなく待機中として扱われるようになりました。"
+          }
+        }
+      }
+    },
+    "The notch folds into the Mac's own cutout and joins it as one liquid shape, menu bar bars, a font size setting, and Korean, Ukrainian and Chinese brought up to date.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac のカメラノッチとの一体化、メニューバーのバー表示、文字サイズ設定、韓国語・ウクライナ語・中国語訳の更新を行いました。"
+          }
+        }
+      }
+    },
+    "One with the camera notch": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カメラノッチと一体化"
+          }
+        }
+      }
+    },
+    "Folded, the notch is exactly the Mac's own cutout. Dragged onto it, it joins as one shape that stretches across the camera, with no gaps or cut-off ends in screenshots. It also stays open while a session is active.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "折りたたむと Mac 本体のノッチと同じ形に収まり、ノッチ上へドラッグするとカメラをまたいで一体表示されます。セッション動作中は開いたままにすることもできます。"
+          }
+        }
+      }
+    },
+    "Menu bar indicators": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メニューバーインジケーター"
+          }
+        }
+      }
+    },
+    "Show usage as bars in the menu bar, coloured by your Watch and Critical settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メニューバーに使用量をバーで表示し、注意・危険しきい値に応じて色分けできます。"
+          }
+        }
+      }
+    },
+    "A setting for larger, more legible text in the notch and its cards.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ノッチやカードの文字を大きく見やすく調整できる設定を追加しました。"
+          }
+        }
+      }
+    },
+    "Rings that say more": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リング表現の強化"
+          }
+        }
+      }
+    },
+    "A deficit marker on the ring, and a ring that shuts once a monthly allowance is spent.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "超過マーカーの表示と、月間枠を使い切った際のクローズ表示を追加しました。"
+          }
+        }
+      }
+    },
+    "Providers": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プロバイダー"
+          }
+        }
+      }
+    },
+    "MiMo's Token Plan, DeepSeek's balance with an API key, OpenCode Go, several codex-auth accounts, Codex weekly limits on prolite plans, MiniMax China, Claude Code installed from npm, and Manual gets its own icon.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MiMo トークンプラン、DeepSeek API キー残高、OpenCode Go、複数 codex-auth アカウント、Codex prolite 週間上限、MiniMax 中国、npm 版 Claude Code に対応し、手動プロバイダーに専用アイコンを追加しました。"
+          }
+        }
+      }
+    },
+    "Languages": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "言語"
+          }
+        }
+      }
+    },
+    "Korean, Ukrainian and Simplified Chinese are up to date.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "韓国語・ウクライナ語・簡体字中国語の翻訳を更新しました。"
+          }
+        }
+      }
+    },
+    "Mistral, Cursor's sealed session and weekly allowance, Claude sign-ins that ask again when they can no longer renew, hooks that never start the app, and a reset card that follows the taskbar strip.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mistral 対応、Cursor の暗号化セッションと週間枠対応、更新できなくなった Claude サインインの再確認、アプリを勝手に起動しないフック、タスクバー追従のリセットカードを追加しました。"
           }
         }
       }

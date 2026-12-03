@@ -714,11 +714,28 @@ struct ProviderReading: View {
 
     @Environment(\.typographyScale) private var typographyScale
 
+    private static let fontCacheLock = NSLock()
+    private static var acrossFontCache: [CGFloat: NSFont] = [:]
+
+    private static func acrossFont(size: CGFloat) -> NSFont {
+        fontCacheLock.lock()
+        if let cached = acrossFontCache[size] {
+            fontCacheLock.unlock()
+            return cached
+        }
+        fontCacheLock.unlock()
+        let font = NSFont.monospacedDigitSystemFont(ofSize: size, weight: .semibold)
+        fontCacheLock.lock()
+        acrossFontCache[size] = font
+        fontCacheLock.unlock()
+        return font
+    }
+
     /// How wide it is drawn across the Mac's notch, in design points — what
     /// the side carrying it is sized to.
     var acrossWidth: CGFloat {
         let size = (isPair ? Typography.percentPairAcrossSize : Typography.percentAcrossSize) * typographyScale
-        let font = NSFont.monospacedDigitSystemFont(ofSize: size, weight: .semibold)
+        let font = Self.acrossFont(size: size)
         return ceil((text as NSString).size(withAttributes: [.font: font]).width)
     }
 

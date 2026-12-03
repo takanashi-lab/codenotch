@@ -250,8 +250,23 @@ enum NotchLayout {
         return ceil(font.ascender - font.descender + font.leading)
     }()
 
+    private static let fontCacheLock = NSLock()
+    private static var titleLineHeightCache: [CGFloat: CGFloat] = [:]
+    private static var bodyFontCache: [CGFloat: NSFont] = [:]
+    private static var bodyLineHeightCache: [CGFloat: CGFloat] = [:]
+
     static func cardTitleLineHeight(scale: CGFloat = 1.0) -> CGFloat {
-        lineHeight(NSFont.systemFont(ofSize: Typography.fontSize(capPixels: 26, scale: scale), weight: .semibold))
+        fontCacheLock.lock()
+        if let cached = titleLineHeightCache[scale] {
+            fontCacheLock.unlock()
+            return cached
+        }
+        fontCacheLock.unlock()
+        let computed = lineHeight(NSFont.systemFont(ofSize: Typography.fontSize(capPixels: 26, scale: scale), weight: .semibold))
+        fontCacheLock.lock()
+        titleLineHeightCache[scale] = computed
+        fontCacheLock.unlock()
+        return computed
     }
     static let cardTitleLineHeight: CGFloat = cardTitleLineHeight(scale: 1.0)
 
@@ -259,12 +274,32 @@ enum NotchLayout {
     /// height below and the wrap measurement in `bodyTextHeight` have to be
     /// measuring the same font, or the budget and the text disagree.
     static func cardBodyFont(scale: CGFloat = 1.0) -> NSFont {
-        NSFont.systemFont(ofSize: Typography.fontSize(capPixels: 18, scale: scale), weight: .regular)
+        fontCacheLock.lock()
+        if let cached = bodyFontCache[scale] {
+            fontCacheLock.unlock()
+            return cached
+        }
+        fontCacheLock.unlock()
+        let font = NSFont.systemFont(ofSize: Typography.fontSize(capPixels: 18, scale: scale), weight: .regular)
+        fontCacheLock.lock()
+        bodyFontCache[scale] = font
+        fontCacheLock.unlock()
+        return font
     }
     static let cardBodyFont = cardBodyFont(scale: 1.0)
 
     static func cardBodyLineHeight(scale: CGFloat = 1.0) -> CGFloat {
-        lineHeight(cardBodyFont(scale: scale))
+        fontCacheLock.lock()
+        if let cached = bodyLineHeightCache[scale] {
+            fontCacheLock.unlock()
+            return cached
+        }
+        fontCacheLock.unlock()
+        let computed = lineHeight(cardBodyFont(scale: scale))
+        fontCacheLock.lock()
+        bodyLineHeightCache[scale] = computed
+        fontCacheLock.unlock()
+        return computed
     }
     static let cardBodyLineHeight: CGFloat = cardBodyLineHeight(scale: 1.0)
 

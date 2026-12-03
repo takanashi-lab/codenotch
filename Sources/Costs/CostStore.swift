@@ -47,7 +47,7 @@ struct UsageEvent {
 }
 
 /// A row in the "what used it" list.
-struct ProjectCost: Identifiable {
+struct ProjectCost: Identifiable, Equatable {
     var project: String
     var pct: Double
     var isUnexplained: Bool = false
@@ -101,6 +101,9 @@ final class CostStore {
     private var db: OpaquePointer?
     let queue = DispatchQueue(label: "com.vinz.codenotch.costs.cost")
     private static let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+    var eventsGeneration: UInt64 = 0
+    var cachedTokenUsageKey: (generation: UInt64, day: Int, tzSeconds: Int)?
+    var cachedTokenUsageValue: CodexTokenUsage?
 
     // Weights that split a limit delta across turns within one interval. They are
     // relative, not absolute: cached input costs roughly a tenth of fresh input,
@@ -129,6 +132,10 @@ final class CostStore {
     private func migrate() -> Bool {
         exec("PRAGMA journal_mode=WAL;")
         exec("PRAGMA synchronous=NORMAL;")
+        // Keep SQLite's per-connection page cache bounded (~512 KB instead of
+        // the 8 MB default), which matters for a long-lived menu-bar app with
+        // one database per account.
+        exec("PRAGMA cache_size=-512;")
         let schema = """
         CREATE TABLE IF NOT EXISTS file_cursor(
           path   TEXT PRIMARY KEY,
@@ -232,6 +239,91 @@ final class CostStore {
         }
     }
 
+    /// Loads every stored cursor in a single query so full transcript scans do
+    /// not pay thousands of individual SQLite lookups.
+    func allFileCursors() -> [String: FileCursor] {
+        queue.sync {
+            var out: [String: FileCursor] = [:]
+            guard let st = prepare("SELECT path, inode, size, offset FROM file_cursor") else { return out }
+            defer { sqlite3_finalize(st) }
+            while sqlite3_step(st) == SQLITE_ROW {
+                guard let path = text(st, 0) else { continue }
+                out[path] = FileCursor(inode: Int(sqlite3_column_int64(st, 1)),
+                                       size: Int(sqlite3_column_int64(st, 2)),
+                                       offset: Int(sqlite3_column_int64(st, 3)))
+            }
+            return out
+        }
+    }
+
+    /// Releases unused SQLite page-cache memory after a scan or compaction.
+    func shrinkMemory() {
+        queue.sync {
+            _ = exec("PRAGMA shrink_memory;")
+        }
+    }
+
+    /// Collapses redundant consecutive `quota_sample` rows left behind by older
+    /// releases that inserted a row on every poll. Keeps the first and last row
+    /// of every identical `(window, pct, resets_at)` run, preserving the exact
+    /// same `MIN(ts)`, `MAX(pct)`, `resets_at` groups, and latest samples.
+    @discardableResult
+    func compactQuotaSamplesIfNeeded(threshold: Int = 50_000) -> Int {
+        queue.sync {
+            guard let countSt = prepare("SELECT COUNT(*) FROM quota_sample") else { return 0 }
+            let beforeCount = sqlite3_step(countSt) == SQLITE_ROW ? Int(sqlite3_column_int64(countSt, 0)) : 0
+            sqlite3_finalize(countSt)
+            guard beforeCount > threshold else { return 0 }
+
+            let rebuild = """
+            BEGIN IMMEDIATE;
+            DROP TABLE IF EXISTS quota_sample_compact;
+            CREATE TABLE quota_sample_compact(
+              id        INTEGER PRIMARY KEY,
+              ts        INTEGER NOT NULL,
+              window    TEXT    NOT NULL,
+              pct       REAL    NOT NULL,
+              resets_at INTEGER
+            );
+            INSERT INTO quota_sample_compact(id, ts, window, pct, resets_at)
+            SELECT id, ts, window, pct, resets_at
+            FROM (
+              SELECT id, ts, window, pct, resets_at,
+                     LAG(pct) OVER (PARTITION BY window ORDER BY ts, id) AS prev_pct,
+                     LAG(resets_at) OVER (PARTITION BY window ORDER BY ts, id) AS prev_resets,
+                     LEAD(pct) OVER (PARTITION BY window ORDER BY ts, id) AS next_pct,
+                     LEAD(resets_at) OVER (PARTITION BY window ORDER BY ts, id) AS next_resets
+              FROM quota_sample
+            )
+            WHERE prev_pct IS NULL
+               OR next_pct IS NULL
+               OR pct != prev_pct
+               OR IFNULL(resets_at, -1) != IFNULL(prev_resets, -1)
+               OR pct != next_pct
+               OR IFNULL(resets_at, -1) != IFNULL(next_resets, -1);
+            DROP TABLE quota_sample;
+            ALTER TABLE quota_sample_compact RENAME TO quota_sample;
+            CREATE INDEX ix_sample_window_ts ON quota_sample(window, ts);
+            COMMIT;
+            """
+            guard exec(rebuild) else {
+                _ = exec("ROLLBACK;")
+                return 0
+            }
+            let afterCount: Int
+            if let st = prepare("SELECT COUNT(*) FROM quota_sample") {
+                afterCount = sqlite3_step(st) == SQLITE_ROW ? Int(sqlite3_column_int64(st, 0)) : beforeCount
+                sqlite3_finalize(st)
+            } else {
+                afterCount = beforeCount
+            }
+            _ = exec("VACUUM;")
+            _ = exec("PRAGMA wal_checkpoint(TRUNCATE);")
+            _ = exec("PRAGMA shrink_memory;")
+            return max(0, beforeCount - afterCount)
+        }
+    }
+
     /// Writes the events of one file and advances its cursor in a single transaction,
     /// so an interrupted run never leaves the cursor ahead of the stored rows.
     func commit(events: [UsageEvent], path: String, inode: Int, size: Int, offset: Int, mtime: Double) {
@@ -279,6 +371,11 @@ final class CostStore {
                 sqlite3_bind_double(st, 5, mtime)
                 sqlite3_step(st)
                 sqlite3_finalize(st)
+            }
+            if !events.isEmpty {
+                eventsGeneration &+= 1
+                cachedTokenUsageKey = nil
+                cachedTokenUsageValue = nil
             }
             exec("COMMIT;")
         }
