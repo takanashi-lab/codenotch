@@ -149,3 +149,246 @@ enum AntigravityStatusLineQuota {
         return fractional.date(from: text)
     }
 }
+
+/// Reads Antigravity account quota through the official `agy usage --json`
+/// subcommand (added in Antigravity CLI 1.5.22).
+///
+/// Running `agy usage --json` requires no Keychain scraping, no internal
+/// Cloud Code PA requests, and no background `screen` daemon: the official
+/// CLI authenticates itself and prints the same quota buckets shown by `/usage`.
+enum AntigravityUsageCLI {
+    enum Failure: Error, Equatable {
+        case notInstalled
+        case needsSignIn
+        case unsupportedSubcommand
+        case timedOut
+        case malformed
+        case failed(Int32)
+    }
+
+    struct Reading: Equatable {
+        let fetchedAt: Date
+        let windows: [LimitWindow]
+    }
+
+    /// Standard idle cache window (10 minutes) and active/live cache window
+    /// (5 minutes, matching T3 Code PR #47750's `USAGE_REFRESH_INTERVAL_MS`).
+    /// Each `agy` launch unpacks its runtime, so frequent polling is avoided.
+    static let standardThrottle: TimeInterval = 10 * 60
+    static let liveThrottle: TimeInterval = 5 * 60
+    static let freshness: TimeInterval = 15 * 60
+
+    static func locate(
+        fileManager: FileManager = .default,
+        home: URL = FileManager.default.homeDirectoryForCurrentUser,
+        pathEnv: String? = ProcessInfo.processInfo.environment["PATH"]
+    ) -> URL? {
+        var candidates: [URL] = [
+            home.appendingPathComponent(".local/bin/agy"),
+            URL(fileURLWithPath: "/opt/homebrew/bin/agy"),
+            URL(fileURLWithPath: "/usr/local/bin/agy"),
+        ]
+        if let pathEnv {
+            for dir in pathEnv.split(separator: ":") where !dir.isEmpty {
+                candidates.append(URL(fileURLWithPath: String(dir)).appendingPathComponent("agy"))
+            }
+        }
+        var seen: Set<String> = []
+        for url in candidates {
+            let path = url.path
+            guard seen.insert(path).inserted else { continue }
+            if fileManager.isExecutableFile(atPath: path) {
+                return url
+            }
+        }
+        return nil
+    }
+
+    static func run(executable: URL, timeout: TimeInterval = 30) async throws -> Data {
+        try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                DispatchQueue.global(qos: .utility).async {
+                    let process = Process()
+                    process.executableURL = executable
+                    process.arguments = ["usage", "--json"]
+                    process.standardInput = FileHandle.nullDevice
+                    var env = ProcessInfo.processInfo.environment
+                    let extraPaths = [
+                        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".local/bin").path,
+                        "/opt/homebrew/bin",
+                        "/usr/local/bin",
+                        "/usr/bin",
+                        "/bin",
+                    ]
+                    let existing = env["PATH"] ?? ""
+                    env["PATH"] = (extraPaths + [existing]).filter { !$0.isEmpty }.joined(separator: ":")
+                    process.environment = env
+
+                    let outPipe = Pipe()
+                    let errPipe = Pipe()
+                    process.standardOutput = outPipe
+                    process.standardError = errPipe
+
+                    let lock = NSLock()
+                    var finished = false
+                    var timedOut = false
+                    var stdoutData = Data()
+                    var stderrData = Data()
+
+                    let finishOnce: (Swift.Result<Data, Error>) -> Void = { result in
+                        lock.lock()
+                        guard !finished else {
+                            lock.unlock()
+                            return
+                        }
+                        finished = true
+                        lock.unlock()
+                        continuation.resume(with: result)
+                    }
+
+                    let timer = DispatchSource.makeTimerSource(queue: DispatchQueue.global(qos: .utility))
+                    timer.schedule(deadline: .now() + timeout)
+                    timer.setEventHandler {
+                        lock.lock()
+                        guard !finished else {
+                            lock.unlock()
+                            return
+                        }
+                        timedOut = true
+                        lock.unlock()
+                        if process.isRunning { process.terminate() }
+                        finishOnce(.failure(Failure.timedOut))
+                    }
+
+                    do {
+                        try process.run()
+                    } catch {
+                        timer.cancel()
+                        finishOnce(.failure(Failure.notInstalled))
+                        return
+                    }
+                    timer.resume()
+
+                    let readGroup = DispatchGroup()
+                    readGroup.enter()
+                    DispatchQueue.global(qos: .utility).async {
+                        stdoutData = outPipe.fileHandleForReading.readDataToEndOfFile()
+                        readGroup.leave()
+                    }
+                    readGroup.enter()
+                    DispatchQueue.global(qos: .utility).async {
+                        stderrData = errPipe.fileHandleForReading.readDataToEndOfFile()
+                        readGroup.leave()
+                    }
+
+                    process.waitUntilExit()
+                    readGroup.wait()
+                    timer.cancel()
+
+                    lock.lock()
+                    let wasTimedOut = timedOut
+                    lock.unlock()
+                    if wasTimedOut { return }
+
+                    let status = process.terminationStatus
+                    if status == 0 {
+                        finishOnce(.success(stdoutData))
+                        return
+                    }
+                    let stderrText = String(data: stderrData, encoding: .utf8) ?? ""
+                    let lower = stderrText.lowercased()
+                    if lower.contains("please sign in") || lower.contains("not signed in") {
+                        finishOnce(.failure(Failure.needsSignIn))
+                    } else if lower.contains("unexpected argument \"usage\"") || lower.contains("unknown command") {
+                        finishOnce(.failure(Failure.unsupportedSubcommand))
+                    } else {
+                        finishOnce(.failure(Failure.failed(status)))
+                    }
+                }
+            }
+        } onCancel: {
+            // Cancellation unwinds when the child exits or hits timeout.
+        }
+    }
+
+    static func parse(_ data: Data, now: Date = Date()) throws -> [LimitWindow] {
+        guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              let command = root["command"] as? [String: Any],
+              let payload = command["data"] as? [String: Any],
+              let groups = payload["groups"] as? [[String: Any]]
+        else {
+            throw Failure.malformed
+        }
+
+        var byID: [String: LimitWindow] = [:]
+        for group in groups {
+            let groupName = (group["name"] as? String ?? "").lowercased()
+            guard let buckets = group["buckets"] as? [[String: Any]] else { continue }
+            for bucket in buckets {
+                if bucket["disabled"] as? Bool == true { continue }
+                guard let idRaw = bucket["id"] as? String,
+                      let remaining = fraction(bucket["remaining_fraction"])
+                else { continue }
+
+                let lowerID = idRaw.lowercased()
+                let windowKind = (bucket["window"] as? String ?? "").lowercased()
+                let isGemini = lowerID.hasPrefix("gemini") || groupName.contains("gemini")
+                let isThirdParty = lowerID.hasPrefix("3p") || groupName.contains("claude") || groupName.contains("gpt")
+                guard isGemini || isThirdParty else { continue }
+
+                let isWeekly = windowKind == "weekly" || lowerID.contains("weekly")
+                let isFiveHour = windowKind == "5h" || lowerID.contains("5h") || lowerID.contains("hourly")
+                guard isWeekly || isFiveHour else { continue }
+
+                let canonicalID = isGemini
+                    ? (isWeekly ? "gemini-weekly" : "gemini-hourly")
+                    : (isWeekly ? "3p-weekly" : "3p-hourly")
+                let resetsAt = validResetDate(bucket["reset_time"])
+                if let resetsAt, resetsAt <= now { continue }
+
+                let window = LimitWindow(
+                    id: canonicalID,
+                    group: isGemini ? L10n.t("Gemini Models") : L10n.t("Claude and GPT models"),
+                    label: isWeekly ? L10n.t("Weekly Limit") : L10n.t("5-hour Limit"),
+                    usedFraction: 1 - remaining,
+                    resetsAt: resetsAt,
+                    duration: isWeekly ? 7 * 86400 : 5 * 3600
+                )
+                if let existing = byID[canonicalID] {
+                    if (window.usedFraction ?? 0) > (existing.usedFraction ?? 0) {
+                        byID[canonicalID] = window
+                    }
+                } else {
+                    byID[canonicalID] = window
+                }
+            }
+        }
+
+        return ["gemini-hourly", "gemini-weekly", "3p-hourly", "3p-weekly"].compactMap { byID[$0] }
+    }
+
+    private static func fraction(_ value: Any?) -> Double? {
+        guard let number = value as? NSNumber,
+              CFGetTypeID(number) != CFBooleanGetTypeID()
+        else { return nil }
+        let value = number.doubleValue
+        guard value.isFinite, (0...1).contains(value) else { return nil }
+        return value
+    }
+
+    private static func validResetDate(_ value: Any?) -> Date? {
+        guard let text = value as? String, !text.isEmpty else { return nil }
+        let plain = ISO8601DateFormatter()
+        let parsed: Date?
+        if let date = plain.date(from: text) {
+            parsed = date
+        } else {
+            let fractional = ISO8601DateFormatter()
+            fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+            parsed = fractional.date(from: text)
+        }
+        // Untouched buckets report the Unix epoch (1970-01-01T00:00:00Z).
+        guard let parsed, parsed.timeIntervalSince1970 > 0 else { return nil }
+        return parsed
+    }
+}

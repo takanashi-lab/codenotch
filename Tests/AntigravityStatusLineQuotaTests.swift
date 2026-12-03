@@ -842,3 +842,89 @@ private final class CountingStub: URLProtocol {
 
     override func stopLoading() {}
 }
+
+final class AntigravityUsageCLITests: XCTestCase {
+    private let sampleOutput = Data("""
+    {
+      "status": "SUCCESS",
+      "command": {
+        "name": "usage",
+        "data": {
+          "groups": [
+            {
+              "name": "Gemini Models",
+              "buckets": [
+                {
+                  "id": "gemini-weekly",
+                  "window": "weekly",
+                  "remaining_fraction": 0.68,
+                  "reset_time": "2026-12-08T21:23:42Z"
+                },
+                {
+                  "id": "gemini-5h",
+                  "window": "5h",
+                  "remaining_fraction": 0.76,
+                  "reset_time": "2026-12-03T11:13:41Z"
+                }
+              ]
+            },
+            {
+              "name": "Claude and GPT models",
+              "buckets": [
+                {
+                  "id": "3p-weekly",
+                  "window": "weekly",
+                  "remaining_fraction": 1,
+                  "reset_time": "1970-01-01T00:00:00Z"
+                },
+                {
+                  "id": "3p-5h",
+                  "window": "5h",
+                  "remaining_fraction": 1,
+                  "reset_time": "1970-01-01T00:00:00Z"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+    """.utf8)
+
+    func testParsesGeminiAndThirdPartyBucketsAndClearsEpochResets() throws {
+        let now = ISO8601DateFormatter().date(from: "2026-12-03T10:00:00Z")!
+        let windows = try AntigravityUsageCLI.parse(sampleOutput, now: now)
+        XCTAssertEqual(windows.map(\.id), ["gemini-hourly", "gemini-weekly", "3p-hourly", "3p-weekly"])
+        XCTAssertEqual(windows[0].usedFraction ?? -1, 0.24, accuracy: 0.0001)
+        XCTAssertNotNil(windows[0].resetsAt)
+        XCTAssertEqual(windows[1].usedFraction ?? -1, 0.32, accuracy: 0.0001)
+        XCTAssertEqual(windows[2].usedFraction ?? -1, 0.0, accuracy: 0.0001)
+        XCTAssertNil(windows[2].resetsAt)
+    }
+
+    func testOfficialCLICachesStandardAndLiveReadsAndRefetchesOnFromSource() async throws {
+        let counter = BridgeCalls()
+        let payload = sampleOutput
+        let provider = AntigravityProvider(
+            cliUsage: {
+                counter.called()
+                return payload
+            }
+        )
+        XCTAssertTrue(provider.usesOfficialCLI)
+        XCTAssertEqual(provider.account()?.plan, "Official CLI")
+
+        let first = try await provider.fetchSnapshot(freshness: .standard)
+        XCTAssertEqual(first.status, ProviderStatus.ok)
+        XCTAssertEqual(counter.count, 1)
+
+        // Within throttle windows, .standard and .live reuse the cached reading.
+        _ = try await provider.fetchSnapshot(freshness: .standard)
+        _ = try await provider.fetchSnapshot(freshness: .live)
+        XCTAssertEqual(counter.count, 1)
+
+        // Manual refresh (.fromSource) always queries the CLI again.
+        _ = try await provider.fetchSnapshot(freshness: .fromSource)
+        XCTAssertEqual(counter.count, 2)
+    }
+}

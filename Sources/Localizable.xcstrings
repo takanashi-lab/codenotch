@@ -81774,6 +81774,61 @@
           }
         }
       }
+    },
+    "Official CLI": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "公式 CLI"
+          }
+        }
+      }
+    },
+    "Sign in with `agy` in Terminal to read Antigravity usage.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity の使用量を読み取るには、ターミナルで `agy` にサインインしてください。"
+          }
+        }
+      }
+    },
+    "Update agy CLI to 1.5.22 or newer to read usage": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用量を読み取るには agy CLI を 1.5.22 以降に更新してください"
+          }
+        }
+      }
+    },
+    "agy CLI was not found": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "agy CLI が見つかりませんでした"
+          }
+        }
+      }
+    },
+    "No reading — agy usage did not return quota data": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み取りなし — agy usage から上限データを取得できませんでした"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

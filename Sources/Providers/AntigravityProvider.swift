@@ -58,16 +58,29 @@ actor AntigravityProvider: UsageProvider {
     /// otherwise must not pick up whatever the developer's own AGY last wrote.
     nonisolated let statusLineQuotaURL: URL?
 
+    /// Official `agy usage --json` runner. When enabled for the default profile
+    /// and `agy` is installed (or an override is supplied by tests), this is the
+    /// sole quota source — no Keychain prompts, no internal Cloud Code PA API
+    /// requests, and no background `screen` daemon.
+    private let cliUsageOverride: (@Sendable () async throws -> Data)?
+    nonisolated let usesOfficialCLI: Bool
+    private var cachedCLIReading: AntigravityUsageCLI.Reading?
+    private var inFlightCLITask: Task<AntigravityUsageCLI.Reading, Error>?
+
     init(profile: AntigravityProfile = .default(),
          session: URLSession = .shared,
          localQuota: (@Sendable () async -> [LimitWindow]?)? = nil,
-         statusLineQuotaURL: URL? = nil) {
+         statusLineQuotaURL: URL? = nil,
+         usesOfficialCLI: Bool = false,
+         cliUsage: (@Sendable () async throws -> Data)? = nil) {
         self.profile = profile
         self.id = profile.id
         self.displayName = profile.displayName
         self.session = session
         self.localQuotaOverride = localQuota
         self.statusLineQuotaURL = profile.slug == nil ? statusLineQuotaURL : nil
+        self.cliUsageOverride = cliUsage
+        self.usesOfficialCLI = profile.slug == nil && (cliUsage != nil || (usesOfficialCLI && AntigravityUsageCLI.locate() != nil))
         self.localSession = URLSession(configuration: .ephemeral,
                                        delegate: LocalhostTrust(),
                                        delegateQueue: nil)
@@ -81,7 +94,7 @@ actor AntigravityProvider: UsageProvider {
     /// so — falling back would bring the keychain prompt and Google's internal
     /// endpoints back for exactly the person who set this up to avoid them.
     nonisolated var readsStatusLine: Bool {
-        statusLineQuotaURL != nil && Preferences.storedAntigravityHeadlineModel() == .gemini
+        !usesOfficialCLI && statusLineQuotaURL != nil && Preferences.storedAntigravityHeadlineModel() == .gemini
     }
 
     /// Not remembered while the status line is the source. The file is read
@@ -91,6 +104,9 @@ actor AntigravityProvider: UsageProvider {
     nonisolated var keepsLastReading: Bool { !readsStatusLine }
 
     nonisolated var signInRoute: SignInRoute {
+        if usesOfficialCLI {
+            return .guidance(L10n.t("Sign in with `agy` in Terminal to read Antigravity usage."))
+        }
         guard readsStatusLine, let statusLineQuotaURL else { return profile.signInRoute }
         // AGY's data is the only thing to fix, so that is the only thing
         // offered: no app to open, no login to look for.
@@ -102,15 +118,23 @@ actor AntigravityProvider: UsageProvider {
     }
 
     /// Reached only from "Allow access…", so it may let the next read prompt.
-    /// Not while the status line is the source: nothing here reads the
-    /// keychain then, so arming a prompt would only surface on a later switch.
+    /// Not while the official CLI or status line is the source: nothing here
+    /// reads the keychain then, so arming a prompt would only surface on a later switch.
     nonisolated func forgetCachedCredential() {
-        guard !readsStatusLine else { return }
+        guard !usesOfficialCLI, !readsStatusLine else { return }
         AntigravityCredentials.forgetCached(for: profile)
         AntigravityCredentials.askAgain(for: profile)
     }
 
     nonisolated func account() -> ProviderAccount? {
+        if usesOfficialCLI {
+            return ProviderAccount(
+                label: "Antigravity CLI",
+                plan: L10n.t("Official CLI"),
+                source: "AGY",
+                manageURL: nil
+            )
+        }
         // Decided before any login held in memory: while the status line is
         // the source, a login read earlier says nothing about what is shown.
         // Saved by AGY's own status line, so the account is AGY's and nothing
@@ -179,6 +203,14 @@ actor AntigravityProvider: UsageProvider {
     }
 
     func fetchSnapshot() async throws -> ProviderSnapshot {
+        try await fetchSnapshot(freshness: .standard)
+    }
+
+    func fetchSnapshot(freshness: UsageFreshness) async throws -> ProviderSnapshot {
+        if usesOfficialCLI {
+            return try await officialCLISnapshot(freshness: freshness)
+        }
+
         let route = currentRoute
 
         // AGY's own report. On this route it is the whole answer: no language
@@ -467,6 +499,87 @@ actor AntigravityProvider: UsageProvider {
         let reported = windows.contains { $0.id.hasPrefix(preferred.rawValue) }
         let shown = reported ? windows : windows + [Self.unavailableWindow(for: preferred)]
         return (shown, resolveHeadlineID(for: shown), resolveWeeklyID(for: shown))
+    }
+
+    private func officialCLISnapshot(freshness: UsageFreshness, now: Date = Date()) async throws -> ProviderSnapshot {
+        let maxAge: TimeInterval
+        switch freshness {
+        case .standard:   maxAge = AntigravityUsageCLI.standardThrottle
+        case .live:       maxAge = AntigravityUsageCLI.liveThrottle
+        case .fromSource: maxAge = 0
+        }
+
+        if let cached = cachedCLIReading, maxAge > 0, now.timeIntervalSince(cached.fetchedAt) < maxAge {
+            return buildCLISnapshot(from: cached, now: now)
+        }
+
+        do {
+            let reading = try await fetchOfficialCLIReading()
+            return buildCLISnapshot(from: reading, now: Date())
+        } catch let failure as AntigravityUsageCLI.Failure {
+            if let cached = cachedCLIReading, failure != .needsSignIn {
+                return buildCLISnapshot(from: cached, now: Date(), forceStale: true)
+            }
+            switch failure {
+            case .needsSignIn:
+                throw UsageProviderError.needsAuth
+            case .unsupportedSubcommand:
+                throw UsageProviderError.nothingMetered(L10n.t("Update agy CLI to 1.5.22 or newer to read usage"))
+            case .notInstalled:
+                throw UsageProviderError.nothingMetered(L10n.t("agy CLI was not found"))
+            case .timedOut, .malformed, .failed:
+                throw UsageProviderError.nothingMetered(L10n.t("No reading — agy usage did not return quota data"))
+            }
+        }
+    }
+
+    private func fetchOfficialCLIReading() async throws -> AntigravityUsageCLI.Reading {
+        if let existing = inFlightCLITask {
+            return try await existing.value
+        }
+        let override = self.cliUsageOverride
+        let task = Task<AntigravityUsageCLI.Reading, Error> {
+            let data: Data
+            if let override {
+                data = try await override()
+            } else if let executable = AntigravityUsageCLI.locate() {
+                data = try await AntigravityUsageCLI.run(executable: executable)
+            } else {
+                throw AntigravityUsageCLI.Failure.notInstalled
+            }
+            let now = Date()
+            let windows = try AntigravityUsageCLI.parse(data, now: now)
+            return AntigravityUsageCLI.Reading(fetchedAt: now, windows: windows)
+        }
+        inFlightCLITask = task
+        defer { inFlightCLITask = nil }
+        let reading = try await task.value
+        cachedCLIReading = reading
+        return reading
+    }
+
+    private func buildCLISnapshot(
+        from reading: AntigravityUsageCLI.Reading,
+        now: Date,
+        forceStale: Bool = false
+    ) -> ProviderSnapshot {
+        var windows = reading.windows
+        let preferredModel = Preferences.storedAntigravityHeadlineModel()
+        let limit = Preferences.storedAntigravityHeadlineLimit()
+        if preferredModel == .gemini,
+           let chosenMissing = AntigravityStatusLineQuota.noReading(for: limit, in: windows) {
+            windows.append(chosenMissing)
+        }
+        let chosen = selection(for: windows)
+        let isFresh = !forceStale && now.timeIntervalSince(reading.fetchedAt) <= AntigravityUsageCLI.freshness
+        var snapshot = ProviderSnapshot(id: id, displayName: displayName, glyph: glyph,
+                                        fidelity: .official,
+                                        status: isFresh ? .ok : .stale(since: reading.fetchedAt),
+                                        windows: chosen.windows,
+                                        headlineID: chosen.headlineID,
+                                        weeklyID: chosen.weeklyID)
+        snapshot.keepsHeadline = limit != .automatic
+        return snapshot
     }
 
     /// The Gemini reading AGY's status line saved.
