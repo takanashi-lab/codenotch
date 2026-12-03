@@ -28,7 +28,9 @@ enum WeeklyHeadline {
     static let week: ClosedRange<TimeInterval> = (6 * 86_400)...(8 * 86_400)
 
     static func apply(to snapshot: ProviderSnapshot) -> ProviderSnapshot {
-        guard let weeklyID = snapshot.weeklyID,
+        // A limit chosen for this cell outranks the app-wide preference.
+        guard !snapshot.keepsHeadline,
+              let weeklyID = snapshot.weeklyID,
               weeklyID != snapshot.headlineID,
               let weekly = snapshot.windows.first(where: { $0.id == weeklyID }),
               let weeklyLength = weekly.duration, week.contains(weeklyLength)

@@ -409,6 +409,13 @@ struct ProviderSnapshot: Identifiable, Equatable {
     /// Locally sampled cumulative token usage for a custom endpoint.
     var customUsageHistory: [CustomEndpointUsageDay]? = nil
 
+    /// Set when the headline is a limit the reader chose for this cell in
+    /// Settings, not one the provider picked. App-wide reorderings laid over
+    /// the snapshots on the way out — the weekly-first preference — then leave
+    /// it in place, so the ring keeps showing the chosen limit, or that it
+    /// reads nothing, rather than the other one.
+    var keepsHeadline = false
+
     /// The number on the cell: the provider's declared primary window — for
     /// Claude, the current session.
     ///

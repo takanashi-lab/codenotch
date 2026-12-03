@@ -1,6 +1,61 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "No reading — AGY's status line has not saved one yet": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み取りなし — AGY のステータスラインがまだ保存していません"
+          }
+        }
+      }
+    },
+    "No reading — AGY's status line file is unreadable": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み取りなし — AGY のステータスラインのファイルを読めません"
+          }
+        }
+      }
+    },
+    "Gemini is read from the file AGY's status line saves, and there is none yet. Set up AGY's status line and use AGY once.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemini は AGY のステータスラインが保存するファイルから読みますが、まだありません。AGY のステータスラインを設定し、AGY を一度使ってください。"
+          }
+        }
+      }
+    },
+    "The file AGY's status line saves cannot be read. Use AGY once and it is written again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AGY のステータスラインが保存するファイルを読めません。AGY を一度使うと書き直されます。"
+          }
+        }
+      }
+    },
+    "Status line": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ステータスライン"
+          }
+        }
+      }
+    },
     "Qoder reported no credit allowance": {
       "extractionState": "manual",
       "localizations": {
